@@ -885,8 +885,12 @@ final class AppModel {
 
     /// スポイトで大画面をクリック: その点が無彩色になる色温度・色かぶりにする
     func applyEyedropper(at shown: CGPoint) {
+        applyEyedropper(atImage: imagePoint(shown))
+    }
+
+    /// スポイト: 画像全体に対する割合(左上原点)で指定する。等倍表示から使う
+    func applyEyedropper(atImage point: CGPoint) {
         isEyedropperActive = false
-        let point = imagePoint(shown)
         guard let b = base, let g = AdjustTab.whiteBalance.grid else { return }
         let box = ImageBox(image: b.image)
         let tRange = g.x.range, tiRange = g.y.range
@@ -1195,6 +1199,12 @@ final class AppModel {
         renderZoom()
     }
 
+    /// 等倍の絵が届くまで・届いていない端に敷く、画像全体の絵(トリミングしていないときだけ)
+    var zoomPlaceholder: CGImage? {
+        guard settings.crop?.isFull ?? true else { return nil }
+        return compareMode == .before ? (beforePreview ?? preview) : preview
+    }
+
     /// 等倍の中心を、表示枠が画像からはみ出さない範囲に収める(割合)
     nonisolated static func clampZoomPoint(_ p: CGPoint, full: CGSize, viewport: CGSize) -> CGPoint {
         guard full.width > 0, full.height > 0 else {
@@ -1226,8 +1236,11 @@ final class AppModel {
                 () -> (after: CGImage, before: CGImage?, clip: CGImage?, rect: CGRect, size: CGSize)? in
                 let e = full.image.extent
                 let p = Self.clampZoomPoint(point, full: e.size, viewport: viewport)
-                let w = min(viewport.width, e.width), h = min(viewport.height, e.height)
-                let rect = CGRect(x: (p.x * e.width - w / 2).rounded(), y: (p.y * e.height - h / 2).rounded(),
+                // 画面より一回り広く現像して、ドラッグで動かしたときに端が空かないようにする
+                let w = min((viewport.width * 1.5).rounded(), e.width)
+                let h = min((viewport.height * 1.5).rounded(), e.height)
+                let rect = CGRect(x: min(max((p.x * e.width - w / 2).rounded(), 0), e.width - w),
+                                  y: min(max((p.y * e.height - h / 2).rounded(), 0), e.height - h),
                                   width: w, height: h)
                 // Core Image は左下原点
                 let ci = CGRect(x: e.minX + rect.minX, y: e.maxY - rect.maxY, width: w, height: h)

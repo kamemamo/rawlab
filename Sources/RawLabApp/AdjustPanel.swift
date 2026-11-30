@@ -746,6 +746,13 @@ struct PreviewArea: View {
                                    y: geo.size.height / 2 + (rect.midY - cy) / s)
             let splitX = geo.size.width * model.splitPosition
             ZStack {
+                // 等倍の絵の外側(ドラッグ中に新しい絵が届くまで)は、全体の絵を引き伸ばして埋める
+                if let placeholder = model.zoomPlaceholder, full.width > 0 {
+                    Image(decorative: placeholder, scale: 1).resizable()
+                        .frame(width: full.width / s, height: full.height / s)
+                        .position(x: geo.size.width / 2 + (full.width / 2 - cx) / s,
+                                  y: geo.size.height / 2 + (full.height / 2 - cy) / s)
+                }
                 if let image = model.zoomImage {
                     Image(decorative: image, scale: s).interpolation(.none).position(position)
                 }
@@ -784,14 +791,27 @@ struct PreviewArea: View {
                                                   y: start.y - v.translation.height * s / full.height))
                     }.onEnded { _ in zoomDragStart = nil })
                     .onTapGesture(count: 2) { model.toggleZoom() }
+                    .onTapGesture { location in
+                        // スポイト中: クリックした画素で WB を決める(ドラッグでの移動はそのまま使える)
+                        guard model.isEyedropperActive, full.width > 0, full.height > 0 else { return }
+                        let x = cx + (location.x - geo.size.width / 2) * s
+                        let y = cy + (location.y - geo.size.height / 2) * s
+                        model.applyEyedropper(atImage: CGPoint(x: min(max(x / full.width, 0), 1),
+                                                               y: min(max(y / full.height, 0), 1)))
+                    }
                     .onContinuousHover { phase in
                         switch phase {
-                        case .active: NSCursor.openHand.set()
+                        case .active: (model.isEyedropperActive ? NSCursor.crosshair : NSCursor.openHand).set()
                         case .ended: NSCursor.arrow.set()
                         }
                     }
             }
             .overlay { splitHandle }
+            .overlay(alignment: .top) {
+                if model.isEyedropperActive {
+                    badge("スポイト: 白やグレーの部分をクリック(esc で中止)").padding(8).allowsHitTesting(false)
+                }
+            }
             .overlay(alignment: .topLeading) {
                 HStack(spacing: 6) {
                     badge("等倍 100%")
