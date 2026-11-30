@@ -194,11 +194,15 @@ enum ColorCube {
                     let x = min(max((C - 0.015) / 0.06, 0), 1)
                     let protect = x * x * (3 - 2 * x)
                     var out = (r, g, b)
-                    if protect > 0 {
-                        let a = adj.adjustment(atHue: h)
+                    let a = C > 1e-6 ? adj.adjustment(atHue: h) : (hue: 0, saturation: 0, luminance: 0)
+                    // 彩度を下げるときは薄い色も守らず、-1 で色が完全に抜けるようにする
+                    let satAmount = a.saturation < 0 ? a.saturation : a.saturation * protect
+                    if protect > 0 || satAmount < 0 {
                         let newH = h + a.hue * protect
-                        var newC = C * max(1 + a.saturation * protect, 0)
-                        let newL = min(max(L + a.luminance * 0.15 * protect * (1 - abs(L - 0.5)), 0), 1)
+                        var newC = C * max(1 + satAmount, 0)
+                        // 明度は暗くする側を強めに効かせる
+                        let lumGain = a.luminance < 0 ? 0.3 : 0.15
+                        let newL = min(max(L + a.luminance * lumGain * protect * (1 - abs(L - 0.5)), 0), 1)
                         // 表せない色になったら彩度を少しずつ下げる
                         var rgb = OKLab.toLinear(newL, newC * cos(newH * .pi / 180), newC * sin(newH * .pi / 180))
                         var tries = 0

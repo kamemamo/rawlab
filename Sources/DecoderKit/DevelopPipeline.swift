@@ -182,8 +182,9 @@ public enum DevelopPipeline {
             ])
         }
 
-        // ベースのトーンカーブ(sRGB ガンマ空間でゆるい S 字)。contrast で強さを変える
-        let k = 1 + s.contrast
+        // ベースのトーンカーブ(sRGB ガンマ空間でゆるい S 字)。contrast で強さを変える。
+        // 下げる側は S 字を逆向きにして、-1 で中間調に寄った眠い調子まで下げる(黒と白の端は動かさない)
+        let k = s.contrast < 0 ? 1 + 3 * s.contrast : 1 + s.contrast
         img = img
             .applyingFilter("CILinearToSRGBToneCurve")
             .applyingFilter("CIToneCurve", parameters: [
@@ -216,6 +217,12 @@ public enum DevelopPipeline {
         }
         if s.vibrance != 0 {
             img = img.applyingFilter("CIVibrance", parameters: ["inputAmount": s.vibrance])
+            if s.vibrance < 0 {
+                // 下げる側: 薄い色から先に抜け、-1 で色が完全になくなるよう彩度も下げる
+                img = img.applyingFilter("CIColorControls", parameters: [
+                    kCIInputSaturationKey: max(1 + s.vibrance, 0),
+                ])
+            }
         }
         if s.saturation != 0 {
             img = img.applyingFilter("CIColorControls", parameters: [

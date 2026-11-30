@@ -30,6 +30,7 @@ options:
   --shadow-range <n>    シャドウが効く範囲(ヒストグラムの左からの割合、既定 0.25。0 で以前の方式)
   --highlights <n>      0...1
   --sat <n>             彩度 -1...1
+  --vibrance <n>        自然な彩度 -1...1
   --nr <n>              デコーダー側ノイズリダクション 0...1
   --demosaic <m>        auto|linear|vng|ppg|ahd|dcb|dht|aahd(LibRaw のみ)
   --sensor-map          センサーの飽和の地図も PNG で書き出す(RawLab エンジン / RawLab ネイティブ。赤・緑・青 = その色が飽和)
@@ -89,6 +90,7 @@ func parse(_ args: ArraySlice<String>) throws -> Options {
             o.develop.crop = CropRect(x: v[0], y: v[1], width: v[2], height: v[3])
         case "--highlights": o.develop.highlights = try number(a)
         case "--sat": o.develop.saturation = try number(a)
+        case "--vibrance": o.develop.vibrance = try number(a)
         case "--nr": o.decode.noiseReduction = try number(a)
         case "--demosaic":
             let v = try value(a)

@@ -3,9 +3,10 @@ import Foundation
 
 /// シャドウ: ヒストグラム(sRGB の明るさ)の左から range までの暗い所だけを持ち上げる・沈める。
 ///
-/// - 明るさ L(sRGB ガンマ、0〜1)を L + 強さ × 係数 × range × x(1−x)²(x = L / range)に動かす。
+/// - 持ち上げは、明るさ L(sRGB ガンマ、0〜1)を L + 強さ × 係数 × range × x(1−x)²(x = L / range)に動かす。
 ///   0(真っ黒)と range では動かず、range より明るい所はまったく変わらない。いちばん動くのは range の 1/3 のあたり
-/// - 係数は持ち上げ 2.4・沈め 0.9(どちらも明るさの順番が入れ替わらない範囲)
+/// - 持ち上げの係数は 2.4(明るさの順番が入れ替わらない範囲)
+/// - 沈めるときは x·exp(−3·|強さ|·(1−x)²) に置き換え、-1 で range の中ほどまでほぼ黒に落とす
 /// - 色は変えず、明るさの比で R・G・B をそろえて動かす
 enum ShadowTone {
     static let dimension = 64
@@ -16,8 +17,12 @@ enum ShadowTone {
     static func curve(_ l: Double, amount: Double, range: Double) -> Double {
         guard range > 0, l > 0, l < range else { return l }
         let x = l / range
-        let gain = amount > 0 ? 2.4 : 0.9
-        return l + amount * gain * range * x * (1 - x) * (1 - x)
+        if amount < 0 {
+            // 沈める: x·exp(−c(1−x)²)。順番は入れ替わらず、range でなめらかにつながる。-1 でほぼ黒まで落とす
+            let c = -amount * 3
+            return range * x * exp(-c * (1 - x) * (1 - x))
+        }
+        return l + amount * 2.4 * range * x * (1 - x) * (1 - x)
     }
 
     static func apply(_ image: CIImage, amount: Double, range: Double) -> CIImage {
