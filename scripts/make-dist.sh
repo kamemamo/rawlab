@@ -94,7 +94,9 @@ if [ "$SKIP_NOTARIZE" != 1 ]; then
   cp docs/はじめにお読みください.txt "$PKG/"
   ./scripts/make-manual.sh >/dev/null
   cp "docs/RawLab マニュアル.pdf" "$PKG/"
-  ditto -c -k --sequesterRsrc --keepParent "$PKG" "$ZIP"
+  # Finder が作る .DS_Store と、拡張属性(__MACOSX/._*)は入れない。署名と公証の証明はアプリの中のファイルにある
+  find "$PKG" -name .DS_Store -delete
+  ditto -c -k --norsrc --noextattr --noqtn --keepParent "$PKG" "$ZIP"
   spctl -a -vv -t exec "$APP"
   echo "✓ $ZIP(公証済み)"
 else
