@@ -6,6 +6,8 @@ struct ContentView: View {
     @Bindable var model: AppModel
     @State private var showInspector = true
     @State private var folderToRemove: LibraryFolder?
+    @State private var photoListWidth: CGFloat = 130
+    @State private var scrollerStyle = NSScroller.preferredScrollerStyle
 
     var body: some View {
         NavigationSplitView {
@@ -75,10 +77,25 @@ struct ContentView: View {
         }
     }
 
+    /// 一覧のサムネイルの幅。行の実際の幅ではなく、列の幅から決める。
+    /// 行の幅に合わせると、スクロールバーを「常に表示」にしていて写真がちょうど収まるかどうかの境目のとき、
+    /// バーが出る → 狭く低くなって収まる → バーが消える → 広く高くなってはみ出す、を繰り返して落ちる。
+    private var thumbnailWidth: CGFloat {
+        let rowInsets: CGFloat = 32 // List の行の左右の余白(実測)
+        // 場所を取るバー(「常に表示」など)のときは、出ていなくてもその分を空けておく
+        let scroller = scrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+        return max(photoListWidth - rowInsets - scroller, 40)
+    }
+
     private var photoList: some View {
         List(model.photos, selection: $model.selectedPhotoID) { photo in
-            PhotoRow(photo: photo, image: model.thumbnails[photo.id], state: model.exportStates[photo.id])
+            PhotoRow(photo: photo, image: model.thumbnails[photo.id], state: model.exportStates[photo.id],
+                     width: thumbnailWidth)
                 .task(id: photo.id) { await model.loadThumbnail(for: photo) }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { photoListWidth = $0 }
+        .onReceive(NotificationCenter.default.publisher(for: NSScroller.preferredScrollerStyleDidChangeNotification)) { _ in
+            scrollerStyle = NSScroller.preferredScrollerStyle
         }
         .navigationSplitViewColumnWidth(min: 100, ideal: 130, max: 260)
         .overlay {
@@ -103,6 +120,7 @@ struct PhotoRow: View {
     let photo: Photo
     let image: CGImage?
     let state: ExportState?
+    let width: CGFloat
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -134,6 +152,7 @@ struct PhotoRow: View {
                 }
                 .padding(4)
             }
+            .frame(width: width)
             HStack(spacing: 4) {
                 if photo.isMissing {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
