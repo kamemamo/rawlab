@@ -1,0 +1,354 @@
+package io.github.kamemamo.rawlab.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import io.github.kamemamo.rawlab.Editor
+import io.github.kamemamo.rawlab.Param
+import io.github.kamemamo.rawlab.ParamGroup
+import io.github.kamemamo.rawlab.PhotoLibrary
+import io.github.kamemamo.rawlab.R
+import io.github.kamemamo.rawlab.RawItem
+import io.github.kamemamo.rawlab.develop.Adjustments
+import io.github.kamemamo.rawlab.develop.CropRect
+import kotlin.math.roundToInt
+
+// 寸法は「不便なカメラ」の Android 版の撮影画面に合わせる
+/** 縦向きで、上のバーの高さ */
+private val TOP_BAR = 40.dp
+
+/** 縦向きで、円弧より上(組の切り替えと値)に使う高さ */
+private val PANEL_HEADER = 78.dp
+
+/** 縦向きで、操作パネルに最低限いる高さ。足りない画面では写真を小さくする */
+private val PANEL_MIN = 206.dp
+
+/** 編集画面。縦向きでは写真の下に、左右の円弧のダイヤルと保存のボタン。横向きでは写真の左右に置く */
+@Composable
+fun EditorScreen(item: RawItem, library: PhotoLibrary, onClose: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    val editor = remember(item.id) { Editor(context, library, item, scope) }
+    var group by remember { mutableStateOf(ParamGroup.LIGHT) }
+
+    LaunchedEffect(editor) { editor.run() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(editor) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) editor.store() }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            editor.close()
+        }
+    }
+    BackHandler { if (editor.cropping) editor.endCrop(cancel = true) else onClose() }
+
+    // 円弧のまわりは寸法が決まっているので、文字は大きくしすぎない
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
+            val landscape = maxWidth > maxHeight
+            val ready = editor.preview != null
+            val infoWidth = (maxWidth - 248.dp).coerceIn(84.dp, 116.dp)
+            if (landscape) {
+                val radius = (maxHeight * 0.34f).coerceIn(100.dp, 170.dp)
+                val side = maxOf(radius + ARC_TOUCH_MARGIN, 122.dp)
+                Photo(
+                    editor, group,
+                    if (editor.cropping) Modifier.fillMaxSize().padding(end = 320.dp)
+                    else Modifier.align(Alignment.Center).padding(vertical = 8.dp).size(maxWidth - side * 2, maxHeight - 16.dp),
+                )
+                if (editor.cropping) {
+                    CropControls(editor, Modifier.align(Alignment.CenterEnd).width(320.dp))
+                    return@BoxWithConstraints
+                }
+                val column = Modifier.width(side - 8.dp).height(maxHeight - radius - 6.dp).padding(top = 8.dp)
+                Column(column.align(Alignment.TopStart)) {
+                    // 細い所なので 2 × 2 に並べる
+                    for (pair in ParamGroup.entries.chunked(2)) {
+                        GroupPicker(pair, group, editor.edit.adjustments, Modifier.fillMaxWidth()) { group = it }
+                        Spacer(Modifier.height(4.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    ValueLabel(group.left, editor, Alignment.Start, Modifier.padding(start = 8.dp))
+                }
+                Column(column.align(Alignment.TopEnd), horizontalAlignment = Alignment.CenterHorizontally) {
+                    ResetButton(editor)
+                    Spacer(Modifier.height(6.dp))
+                    ShotInfo(editor, Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+                    Spacer(Modifier.weight(1f))
+                    SaveButton(editor)
+                    Spacer(Modifier.weight(1f))
+                    ValueLabel(group.right, editor, Alignment.End, Modifier.align(Alignment.End).padding(end = 8.dp))
+                }
+                Corners(editor, group, radius, ready, onClose)
+            } else {
+                val photoHeight = minOf(maxWidth * 4 / 3, maxHeight - TOP_BAR - PANEL_MIN)
+                Photo(editor, group, Modifier.padding(top = TOP_BAR).fillMaxWidth().height(photoHeight))
+                if (editor.cropping) {
+                    CropControls(editor, Modifier.padding(top = TOP_BAR + photoHeight).align(Alignment.TopCenter).fillMaxWidth())
+                    return@BoxWithConstraints
+                }
+                val radius = minOf(maxWidth * 0.36f, maxHeight - TOP_BAR - photoHeight - PANEL_HEADER).coerceIn(100.dp, 170.dp)
+                Row(Modifier.fillMaxWidth().height(TOP_BAR).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(item.name, Modifier.weight(1f), color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ResetButton(editor)
+                }
+                GroupPicker(
+                    ParamGroup.entries, group, editor.edit.adjustments,
+                    Modifier.align(Alignment.TopCenter).padding(top = TOP_BAR + photoHeight + 8.dp).width(312.dp),
+                ) { group = it }
+                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = radius + 6.dp)) {
+                    ValueLabel(group.left, editor, Alignment.Start)
+                    Spacer(Modifier.weight(1f))
+                    ValueLabel(group.right, editor, Alignment.End)
+                }
+                Column(
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ShotInfo(editor, Modifier.width(infoWidth))
+                    SaveButton(editor)
+                }
+                Corners(editor, group, radius, ready, onClose)
+            }
+        }
+    }
+    editor.error?.let {
+        MessageDialog("エラー", it) {
+            editor.error = null
+            // 開けなかったときは、見せるものがない
+            if (editor.preview == null && !editor.loading) onClose()
+        }
+    }
+}
+
+/** 左右の下の角: 円弧のダイヤルと、その内側のボタン */
+@Composable
+private fun BoxScope.Corners(editor: Editor, group: ParamGroup, radius: Dp, ready: Boolean, onClose: () -> Unit) {
+    Dial(editor, group.left, Corner.LEFT, radius, ready, Modifier.align(Alignment.BottomStart))
+    Dial(editor, group.right, Corner.RIGHT, radius, ready, Modifier.align(Alignment.BottomEnd))
+    val size = if (radius < 125.dp) 37.dp else 42.dp
+    CornerButton("一覧に戻る", R.drawable.ic_grid, size, RoundedCornerShape(8.dp),
+        Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp), onClick = onClose)
+    CornerButton("トリミング", R.drawable.ic_crop, size, CircleShape,
+        Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp), enabled = ready, onClick = editor::beginCrop)
+}
+
+@Composable
+private fun Dial(editor: Editor, param: Param, corner: Corner, radius: Dp, enabled: Boolean, modifier: Modifier) {
+    val value = param.get(editor.edit.adjustments)
+    // 項目が変わったら、なぞっている途中の値を引き継がない
+    key(param) {
+        ArcDial(
+            corner, radius, param.title, param.text(value), value,
+            { editor.setAdjustments(param.set(editor.edit.adjustments, param.rounded(it))) },
+            param.range, param.tickInterval, degreesPerTick = 5.0, modifier, enabled, snap = param.step,
+            tickLabel = { i, v -> if (i % param.labelEvery == 0) param.tickText(v) else null },
+            tickColor = param::tickColor,
+        )
+    }
+}
+
+/** 写真と、その上に重ねる表示 */
+@Composable
+private fun Photo(editor: Editor, group: ParamGroup, modifier: Modifier) {
+    var showsOriginal by remember { mutableStateOf(false) }
+    val comparing = group == ParamGroup.COLOR && !editor.cropping
+    Box(modifier.clipToBounds()) {
+        val preview = editor.preview
+        if (preview != null) {
+            if (editor.cropping) {
+                CropView(preview, editor.edit.crop ?: CropRect.FULL, editor::setCrop)
+            } else {
+                ZoomableImage(
+                    (if (showsOriginal) editor.original else null) ?: preview, editor.edit.crop,
+                    if (comparing) editor.grayMarker else null, if (comparing) editor::setGrayPoint else null,
+                )
+                CompareButton(showsOriginal, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)) { showsOriginal = it }
+                if (comparing) GrayComparisonPanel(editor)
+            }
+        }
+        if (editor.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+        editor.toast?.let {
+            Text(
+                it, color = Color.White, fontSize = 13.sp, lineHeight = 18.sp, textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp, start = 20.dp, end = 20.dp)
+                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/** 押している間だけ、調整する前を見せる */
+@Composable
+private fun CompareButton(pressed: Boolean, modifier: Modifier, onPress: (Boolean) -> Unit) {
+    Text(
+        if (pressed) "調整前" else "押して比較",
+        color = if (pressed) Color.Yellow else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(50))
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    try {
+                        onPress(true)
+                        waitForUpOrCancellation()
+                    } finally {
+                        onPress(false)
+                    }
+                }
+            }
+            .semantics { contentDescription = "押している間、調整前を表示" }
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+/** 円弧に割り当てる組の切り替え。調整してある組には点を付ける */
+@Composable
+private fun GroupPicker(
+    items: List<ParamGroup>, group: ParamGroup, adjustments: Adjustments, modifier: Modifier, onSelect: (ParamGroup) -> Unit,
+) {
+    Row(modifier) {
+        for (item in items) {
+            val chosen = item == group
+            val changed = item.left.get(adjustments) != 0.0 || item.right.get(adjustments) != 0.0
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(50))
+                    .background(if (chosen) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+                    .selectable(selected = chosen, role = Role.Tab) { if (!chosen) onSelect(item) }
+                    .semantics { if (changed) contentDescription = "${item.title}、調整あり" }
+                    .padding(vertical = 5.dp),
+                Arrangement.Center, Alignment.CenterVertically,
+            ) {
+                Text(
+                    item.title, color = if (chosen) Color.Yellow else Color.White.copy(alpha = 0.75f),
+                    fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false,
+                )
+                if (changed) Box(Modifier.padding(start = 4.dp).size(4.dp).background(Color.Yellow, CircleShape))
+            }
+        }
+    }
+}
+
+/** 円弧のそばに出す、項目名といまの値。押すとその項目だけ 0 に戻す */
+@Composable
+private fun ValueLabel(param: Param, editor: Editor, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
+    val value = param.get(editor.edit.adjustments)
+    Column(
+        modifier.clickable(enabled = value != 0.0, onClickLabel = "${param.title}を戻す") {
+            editor.setAdjustments(param.set(editor.edit.adjustments, 0.0))
+        },
+        horizontalAlignment = alignment,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(param.title, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, lineHeight = 15.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            if (value != 0.0) Icon(R.drawable.ic_reset, 13.dp, Color.Yellow)
+        }
+        Text(param.text(value), color = Color.White, fontSize = 19.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+            maxLines = 1, softWrap = false)
+    }
+}
+
+/** 撮ったときの設定 */
+@Composable
+private fun ShotInfo(editor: Editor, modifier: Modifier) {
+    val m = editor.metadata ?: return
+    val shutter = when {
+        m.shutter <= 0 -> "--"
+        m.shutter >= 1 -> "%.1fs".format(m.shutter)
+        else -> "1/${(1 / m.shutter).roundToInt()}"
+    }
+    val aperture = when {
+        m.aperture <= 0 -> "--"
+        m.aperture >= 10 -> "f/%.0f".format(m.aperture)
+        else -> "f/%.1f".format(m.aperture)
+    }
+    Column(modifier) {
+        for ((title, value) in listOf("ISO" to if (m.iso > 0) "${m.iso.toInt()}" else "--", "SS" to shutter, "F値" to aperture)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp, lineHeight = 15.sp,
+                    fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(value, color = Color.White, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResetButton(editor: Editor) =
+    PillButton("すべて戻す", { editor.setAdjustments(Adjustments()) }, enabled = editor.edit.adjustments != Adjustments())
+
+/** カメラのシャッターと同じ形の、保存のボタン */
+@Composable
+private fun SaveButton(editor: Editor) {
+    val enabled = editor.preview != null && !editor.saving && !editor.loading
+    Box(
+        Modifier.size(64.dp).alpha(if (enabled || editor.saving) 1f else 0.4f).border(4.dp, Color.White, CircleShape).padding(6.dp)
+            .clip(CircleShape).background(Color.White)
+            .clickable(enabled = enabled, role = Role.Button, onClick = editor::export)
+            .semantics { contentDescription = if (editor.saving) "保存中" else "「写真」に保存" },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (editor.saving) CircularProgressIndicator(Modifier.size(26.dp), color = Color.Black, strokeWidth = 3.dp)
+        else Icon(R.drawable.ic_save, 25.dp, Color.Black)
+    }
+}
