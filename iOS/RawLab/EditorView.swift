@@ -9,6 +9,7 @@ struct EditorView: View {
     @State private var group = ParamGroup.light
     @State private var showsOriginal = false
     @State private var safeArea = EdgeInsets()
+    @AppStorage("showHistogram") private var showsHistogram = true
     @AppStorage("exportFormat") private var format = ExportFormat.heic
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
@@ -137,6 +138,14 @@ struct EditorView: View {
         .overlay {
             if group == .color, !model.cropping, model.preview != nil { GrayComparisonPanel(model: model) }
         }
+        .overlay(alignment: .topLeading) {
+            if showsHistogram, !model.cropping, let histogram = showsOriginal ? model.originalHistogram : model.histogram {
+                HistogramOverlay(histogram: histogram).padding(10)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if !model.cropping, model.preview != nil { histogramButton }
+        }
         .overlay(alignment: .top) {
             if let toast = model.toast {
                 Text(toast).font(.footnote)
@@ -147,6 +156,23 @@ struct EditorView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: model.toast)
+    }
+
+    private var histogramButton: some View {
+        Button { showsHistogram.toggle() } label: {
+            Image(systemName: "chart.bar.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(showsHistogram ? .yellow : .white)
+                .frame(width: 32, height: 32)
+                .background(.black.opacity(0.5), in: .circle)
+                // 押せる範囲は見た目より広くする
+                .padding(6)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(4)
+        .accessibilityLabel("ヒストグラム")
+        .accessibilityValue(showsHistogram ? "オン" : "オフ")
     }
 
     /// 押している間だけ、調整する前を見せる

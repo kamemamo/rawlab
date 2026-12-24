@@ -12,6 +12,9 @@ final class EditorModel {
     let item: RawItem
     private(set) var preview: UIImage?
     private(set) var original: UIImage?
+    /// preview と original のヒストグラム
+    private(set) var histogram: Histogram?
+    private(set) var originalHistogram: Histogram?
     private(set) var metadata: RawMetadata?
     private(set) var loading = false
     private(set) var saving = false
@@ -179,12 +182,14 @@ final class EditorModel {
                 plain.crop = settings.crop
                 let point = comparing ? grayPoint : nil
                 let (after, before, sample) = await Task.detached(priority: .userInitiated) { [settings, plain] in
-                    (DevelopPipeline.renderCGImage(DevelopPipeline.apply(settings, to: base)),
-                     DevelopPipeline.renderCGImage(DevelopPipeline.apply(plain, to: base)),
-                     point.flatMap { GraySample.measure(base, at: $0, settings: settings) })
+                    func draw(_ s: DevelopSettings) -> (CGImage, Histogram?)? {
+                        DevelopPipeline.renderCGImage(DevelopPipeline.apply(s, to: base)).map { ($0, Histogram($0)) }
+                    }
+                    return (draw(settings), draw(plain),
+                            point.flatMap { GraySample.measure(base, at: $0, settings: settings) })
                 }.value
-                if let after { preview = UIImage(cgImage: after) }
-                if let before { original = UIImage(cgImage: before) }
+                if let after { (preview, histogram) = (UIImage(cgImage: after.0), after.1) }
+                if let before { (original, originalHistogram) = (UIImage(cgImage: before.0), before.1) }
                 graySample = sample
             }
             rendering = false
