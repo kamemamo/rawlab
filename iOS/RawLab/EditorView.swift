@@ -172,6 +172,8 @@ struct EditorView: View {
                 Text("JPEG").tag(ExportFormat.jpeg)
             }
         } label: { capsule(format == .heic ? "HEIF" : "JPEG", highlighted: false) }
+            // 自前の枠があるので、「ボタンの形」の設定がオンでも枠を重ねない
+            .buttonStyle(.plain)
             .accessibilityLabel("保存形式 \(format == .heic ? "HEIF" : "JPEG")")
     }
 
@@ -188,6 +190,8 @@ struct EditorView: View {
             Button("調整をすべて戻す", systemImage: "arrow.counterclockwise", role: .destructive) { model.reset() }
                 .disabled(model.edit.settings == DevelopSettings())
         } label: { capsule(isNative ? "自前" : "Apple", highlighted: isNative) }
+            // 自前の枠があるので、「ボタンの形」の設定がオンでも枠を重ねない
+            .buttonStyle(.plain)
             .accessibilityLabel("デコーダー \(isNative ? "自前" : "Apple")")
     }
 

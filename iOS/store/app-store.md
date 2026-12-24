@@ -92,13 +92,13 @@ RAW,現像,DNG,NEF,ProRAW,写真,編集,露出,ホワイトバランス,色温�
 
 ## 審査へのメモ（App Review への情報、4000）
 
-「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。録画（`recording-guide.md`）と、見本の RAW を添付する。
+「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。録画（`review-recording.mp4`、撮り方は `recording-guide.md`）と、見本の RAW（`RawLab-sample.NEF`）を添付する。どちらも手元の `iOS/store` にだけ置き、リポジトリには入れない。
 
 ```
 This is information about RawLab, version 1.0 (build 1).
 
 1. SCREEN RECORDING
-A screen recording on a physical iPhone is attached. The app has no accounts, no user-generated content sharing, and no paid content.
+A screen recording on a physical iPhone 16 Pro Max is attached (two recordings joined into one). It starts from the Home Screen and shows the dials, cropping, opening a RAW photo from Photos, matching to gray, comparing with the original, switching the decoder and saving. The app has no accounts, no user-generated content sharing, and no paid content.
 
 2. PURPOSE AND AUDIENCE
 RawLab develops RAW photos (DNG, Nikon NEF and other formats supported by iOS) on iPhone. It is for people who shoot RAW with an iPhone camera app or a dedicated camera and want to finish a photo without a computer.
