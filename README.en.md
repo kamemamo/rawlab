@@ -2,7 +2,7 @@
 
 [日本語](README.md) | English
 
-A personal RAW developer for macOS. You can switch between several RAW decoders and compare their results side by side. There is also an [iPhone version](#iphone-version) for quick edits on the go.
+A personal RAW developer for macOS. You can switch between several RAW decoders and compare their results side by side. There are also [iPhone](#iphone-version) and [Android](#android-version) versions for quick edits on the go.
 
 ![RawLab's main window: pick adjustments from the step thumbnails at the bottom](docs/readme/screenshot.jpg)
 
@@ -29,12 +29,32 @@ It does not sync with the Mac version's library or edits.
 
 To build from source, open `iOS/RawLab.xcodeproj` in Xcode. LibRaw and Rust are not needed. To run it on a device, change the signing team and bundle ID to your own.
 
+## Android version
+
+Develops DNG photos on your Android phone, with the same controls as the iPhone version. Android 10 or later, with a Japanese user interface. It is still in development and not distributed yet, so you need to build it from source.
+
+- **Opening photos**: from the photo picker, Files, or another app's share sheet. **DNG only** (convert NEF and other formats to DNG first). DNGs compressed with JPEG XL, such as iPhone ProRAW, can't be opened
+- **Adjustments**: the same arc-shaped dials as on iPhone, for exposure, contrast, temperature, tint, highlights, shadows, saturation and vibrance. Match to gray is included too
+- **Decoder**: RawLab's own (RawLab Native) only, ported from Swift to Kotlin. LibRaw and rawler are not included
+- **Crop and save**: crop freely or to 1:1, 4:3, 3:2 or 16:9, and save as JPEG (Display P3) to `Pictures/RawLab`
+- **The original DNG is never modified**. Edits are saved automatically, so you can pick up where you left off
+- Photos are never sent anywhere and no data is collected. The app does not have permission to access the internet
+
+To build it (requires JDK 17 or later and the Android SDK; you can also open `Android/` in Android Studio):
+
+```sh
+cd Android
+./gradlew assembleRelease   # → app/build/outputs/apk/release/app-release.apk
+```
+
+See [Android/README.md](Android/README.md) (in Japanese) for the detailed differences from the iPhone version and how to compare results with the Mac version.
+
 ## Requirements (building the Mac version from source)
 - Xcode / Swift 6
 - `brew install libraw`
 - Rust (for rawler). The first time, run `cd rawler-ffi && cargo build --release`
 
-## Supported RAW formats
+## Supported RAW formats (Mac version)
 
 | Maker | Extensions | Tested cameras (samples from raw.pixls.us) |
 |---|---|---|
@@ -116,6 +136,7 @@ VERSION=0.1.0 ./scripts/make-dist.sh
 | `Sources/rawlab-cli` | CLI |
 | `Sources/RawLabApp` | SwiftUI app (Mac) |
 | `iOS/` | iPhone app. Shares only `DecoderKit` with the Mac version. `iOS/store/` holds the App Store text and images |
+| `Android/` | Android app (Kotlin / Jetpack Compose). A separate project with its own port of the decoder and adjustments; it does not use `DecoderKit` |
 
 To add a decoder, implement `RawDecoder` and add it to `DecoderRegistry.all`.
 

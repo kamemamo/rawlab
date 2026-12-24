@@ -2,7 +2,7 @@
 
 日本語 | [English](README.en.md)
 
-自分用の RAW 現像アプリ(macOS)。デコーダーを切り替えて比較できる。ちょっとした現像を手元で済ませる [iPhone 版](#iphone-版)もある。
+自分用の RAW 現像アプリ(macOS)。デコーダーを切り替えて比較できる。ちょっとした現像を手元で済ませる [iPhone 版](#iphone-版)と [Android 版](#android-版)もある。
 
 ![RawLab の画面。下の段階サムネイルから選んで調整する](docs/readme/screenshot.jpg)
 
@@ -29,12 +29,32 @@ Mac 版のライブラリや現像データとは連携していない。
 
 ソースから作る場合は `iOS/RawLab.xcodeproj` を Xcode で開く。LibRaw と Rust はいらない。実機に入れるときは、署名のチームとバンドル ID を自分のものに変える。
 
+## Android 版
+
+DNG の写真を Android のスマートフォンで仕上げるアプリ。iPhone 版と同じ操作で使える。Android 10 以降。開発中で、まだ配布していない。使うにはソースから作る。
+
+- **開き方**: 「写真」の選択画面、「ファイル」、ほかのアプリの「共有」から。**開けるのは DNG だけ**(NEF などは、DNG に変換すれば開ける)。JPEG XL で圧縮された DNG(iPhone の ProRAW など)は開けない
+- **調整**: iPhone 版と同じ円弧のダイヤルで、露出・コントラスト・色温度・色かぶり・ハイライト・シャドウ・彩度・自然な彩度を変える。「グレーに合わせる」もある
+- **デコーダー**: 自前(RawLab ネイティブ)だけ。Swift から Kotlin に移植したもので、LibRaw と rawler は入っていない
+- **トリミングと保存**: 自由な範囲か 1:1・4:3・3:2・16:9 で切り抜き、JPEG(Display P3)で `Pictures/RawLab` に保存する
+- **元の DNG は変更しない**。編集内容は自動で保存し、あとから続きができる
+- 写真を外部に送らず、データも集めない。アプリはインターネットに接続する権限を持っていない
+
+作り方(JDK 17 以降と Android SDK がいる。Android Studio で `Android/` を開いてもよい):
+
+```sh
+cd Android
+./gradlew assembleRelease   # → app/build/outputs/apk/release/app-release.apk
+```
+
+iPhone 版との細かい違いと、Mac 版と結果を比べる方法は [Android/README.md](Android/README.md) にある。
+
 ## 必要なもの(Mac 版をソースから作る場合)
 - Xcode / Swift 6
 - `brew install libraw`
 - Rust(rawler 用)。初回は `cd rawler-ffi && cargo build --release`
 
-## 対応している RAW
+## 対応している RAW(Mac 版)
 
 | メーカー | 拡張子 | 確認済みの機種(raw.pixls.us のサンプル) |
 |---|---|---|
@@ -116,6 +136,7 @@ VERSION=0.1.0 ./scripts/make-dist.sh
 | `Sources/rawlab-cli` | CLI |
 | `Sources/RawLabApp` | SwiftUI アプリ(Mac 版) |
 | `iOS/` | iPhone 版。`DecoderKit` だけを Mac 版と共有する。`iOS/store/` は App Store に載せる文章と画像 |
+| `Android/` | Android 版(Kotlin / Jetpack Compose)。デコーダーと調整を移植した別のプロジェクトで、`DecoderKit` は使わない |
 
 デコーダーを足すときは `RawDecoder` を実装して `DecoderRegistry.all` に追加する。
 
