@@ -1,6 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// 配布用の署名。鍵とパスワードはリポジトリの外(~/.rawlab-signing)に置く。make-key.sh で作る
+val signing = Properties().apply {
+    val file = File(System.getProperty("user.home"), ".rawlab-signing/keystore.properties")
+    if (file.exists()) file.inputStream().use(::load)
 }
 
 android {
@@ -17,14 +25,23 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        if (signing.isNotEmpty()) create("release") {
+            storeFile = file(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("storePassword")
+        }
+    }
+
     buildTypes {
         release {
             // 現像の計算は、最適化しないと何倍も遅い
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            // まだ配布しないので、試すときは開発用の鍵で署名する
-            signingConfig = signingConfigs.getByName("debug")
+            // 配布用の鍵がないときは、手元で試せるように開発用の鍵で署名する(Google Play には出せない)
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
