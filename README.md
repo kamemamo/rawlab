@@ -2,16 +2,34 @@
 
 日本語 | [English](README.en.md)
 
-自分用の RAW 現像アプリ(macOS)。デコーダーを切り替えて比較できる。
+自分用の RAW 現像アプリ(macOS)。デコーダーを切り替えて比較できる。ちょっとした現像を手元で済ませる [iPhone 版](#iphone-版)もある。
 
 ![RawLab の画面。下の段階サムネイルから選んで調整する](docs/readme/screenshot.jpg)
 
 ## ダウンロード
 
-公証済みのアプリは [Releases](https://github.com/kamemamo/rawlab/releases) にある(`RawLab-<版>.zip`)。展開して `RawLab.app` を「アプリケーション」へドラッグする。
+Mac 版の公証済みアプリは [Releases](https://github.com/kamemamo/rawlab/releases) にある(`RawLab-<版>.zip`)。展開して `RawLab.app` を「アプリケーション」へドラッグする。
 Apple シリコンの Mac、macOS 27 以降。
 
-## 必要なもの(ソースから作る場合)
+## iPhone 版
+
+![iPhone 版の画面。左右の下にある円弧のダイヤルで仕上げる](docs/readme/iphone.jpg)
+
+RAW の写真を iPhone だけで仕上げるアプリ。iOS 18 以降、無料。App Store の審査中で、公開されたらここにリンクを載せる。
+
+- **開き方**: 写真アプリ、「ファイル」、ほかのアプリの「共有」から。開けるのは RAW だけ(JPEG や HEIF は開けない)
+- **調整**: 左右の下にある円弧のダイヤルを親指で回す。明るさ(露出・コントラスト)、色(色温度・色かぶり)、階調(ハイライト・シャドウ)、彩度(彩度・自然な彩度)
+- **グレーに合わせる**: 白やグレーの物をタップすると、写った色とグレーが並ぶ。「合わせる」で色温度と色かぶりをまとめて決める
+- **デコーダー**: 自前(RawLab ネイティブ)と Apple(Core Image)の 2 つ。自前で読めない写真は Apple で開く。LibRaw と rawler は入っていない
+- **トリミングと保存**: 自由な範囲か 1:1・4:3・3:2・16:9 で切り抜き、HEIF か JPEG で写真アプリに保存する
+- **元の RAW は変更しない**。編集内容は自動で保存し、あとから続きができる
+- 写真を外部に送らず、データも集めない([プライバシーポリシー](PRIVACY.md))
+
+Mac 版のライブラリや現像データとは連携していない。
+
+ソースから作る場合は `iOS/RawLab.xcodeproj` を Xcode で開く。LibRaw と Rust はいらない。実機に入れるときは、署名のチームとバンドル ID を自分のものに変える。
+
+## 必要なもの(Mac 版をソースから作る場合)
 - Xcode / Swift 6
 - `brew install libraw`
 - Rust(rawler 用)。初回は `cd rawler-ffi && cargo build --release`
@@ -96,7 +114,8 @@ VERSION=0.1.0 ./scripts/make-dist.sh
 | `Sources/DecoderKit/Sidecar.swift` | 旧方式のサイドカー(取り込み専用) |
 | `Sources/LibraryKit/` | カタログ(SQLite)、フォルダスキャン、指紋照合、バージョン、書き出し履歴 |
 | `Sources/rawlab-cli` | CLI |
-| `Sources/RawLabApp` | SwiftUI アプリ |
+| `Sources/RawLabApp` | SwiftUI アプリ(Mac 版) |
+| `iOS/` | iPhone 版。`DecoderKit` だけを Mac 版と共有する。`iOS/store/` は App Store に載せる文章と画像 |
 
 デコーダーを足すときは `RawDecoder` を実装して `DecoderRegistry.all` に追加する。
 
