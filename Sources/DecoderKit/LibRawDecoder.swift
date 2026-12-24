@@ -1,3 +1,4 @@
+#if os(macOS)
 import CLibRaw
 import CoreGraphics
 import CoreImage
@@ -159,3 +160,4 @@ public struct LibRawDecoder: RawDecoder {
         }
     }
 }
+#endif

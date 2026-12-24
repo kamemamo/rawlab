@@ -39,6 +39,7 @@ options:
   --highlight-strength <n>  色を補って復元の強さ 0...1(0 = 切り捨てと同じ。既定 1)
   --keep-below-black    黒より暗い値(暗部のノイズの下半分)を切らずに残す(RawLab エンジン / RawLab ネイティブ)
   --measured-black      遮光画素で黒と行ごとの縞を測って引く(RawLab ネイティブ・遮光画素のある DNG)
+  --vignette            DNG に書かれた周辺減光の補正をかける(RawLab ネイティブ)
   --shadow-nr <n>       測ったノイズに合わせた暗部のノイズ低減 0...1(RawLab エンジン / RawLab ネイティブ)
   --rolloff <n>         ハイライト圧縮 0...1(1 を超えた明るさを丸めて収める)
   --ev-r/--ev-g/--ev-b <n>  色ごとの露出 (EV)
@@ -104,6 +105,7 @@ func parse(_ args: ArraySlice<String>) throws -> Options {
             o.decode.highlight = m
         case "--highlight-strength": o.decode.highlightStrength = try number(a)
         case "--keep-below-black": o.decode.keepBelowBlack = true
+        case "--vignette": o.decode.vignetteCorrection = true
         case "--measured-black": o.decode.measuredBlack = true
         case "--shadow-nr": o.decode.shadowNoiseReduction = try number(a)
         case "--rolloff": o.develop.highlightRolloff = try number(a)

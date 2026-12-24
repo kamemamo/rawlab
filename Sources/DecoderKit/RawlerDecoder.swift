@@ -1,3 +1,4 @@
+#if os(macOS)
 import CoreImage
 import CRawler
 import Foundation
@@ -93,3 +94,4 @@ public struct RawlerDecoder: RawDecoder {
         }
     }
 }
+#endif

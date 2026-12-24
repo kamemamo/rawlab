@@ -3,6 +3,8 @@ import Foundation
 /// 使えるデコーダーの一覧と、フォールバック付きのデコード。
 /// rawler などを足すときは `all` に追加するだけ。
 public enum DecoderRegistry {
+    /// iPhone 版は外部ライブラリを使わないので、自前と Apple(Core Image)の 2 つだけ
+    #if os(macOS)
     public static let all: [any RawDecoder] = [
         CoreImageDecoder(),
         LibRawDecoder(),
@@ -10,6 +12,12 @@ public enum DecoderRegistry {
         RawLabEngineDecoder(),
         NativeDecoder(),
     ]
+    #else
+    public static let all: [any RawDecoder] = [
+        NativeDecoder(),
+        CoreImageDecoder(),
+    ]
+    #endif
 
     public static var ids: [String] { all.map(\.id) }
 
@@ -36,6 +44,7 @@ public enum DecoderRegistry {
 
     /// メタデータは LibRaw の方が詳しい(ピクチャーコントロール等)ので優先。
     public static func metadata(_ url: URL) throws -> RawMetadata {
+        #if os(macOS)
         let ci = try? CoreImageDecoder().metadata(url)
         guard var meta = try? LibRawDecoder().metadata(url) else {
             if let ci { return ci }
@@ -45,5 +54,8 @@ public enum DecoderRegistry {
         if meta.lens.isEmpty { meta.lens = ci?.lens ?? "" }
         if meta.captureDate == nil { meta.captureDate = ci?.captureDate }
         return meta
+        #else
+        return try CoreImageDecoder().metadata(url)
+        #endif
     }
 }

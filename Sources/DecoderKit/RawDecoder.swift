@@ -43,6 +43,9 @@ public struct DecodeOptions: Hashable, Sendable, Codable {
     public var measuredBlack = false
     /// 写真から測ったノイズの大きさに合わせた、暗部のノイズ低減 0...1。RawLab エンジン・RawLab ネイティブで有効
     public var shadowNoiseReduction: Double = 0
+    /// DNG に書かれたレンズの周辺減光の補正をかける。RawLab ネイティブだけ有効(Core Image は常にかける)。
+    /// 既存の現像の見た目を変えないよう、既定はオフ
+    public var vignetteCorrection = false
 
     public init(demosaic: DemosaicMethod = .auto, applyAsShotWB: Bool = true,
                 halfSize: Bool = false, noiseReduction: Double = 0) {

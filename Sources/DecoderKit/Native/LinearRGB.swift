@@ -21,6 +21,8 @@ struct LinearRGB {
     /// 明るさの倍率(BaselineExposure の 2 のべき乗)
     let exposureGain: Float
     let orientation: CGImagePropertyOrientation?
+    /// レンズの周辺減光の補正(DNG に書かれているときだけ)
+    var vignette: Vignette? = nil
 
     func develop(_ options: DecodeOptions) -> (image: CIImage, saturation: SensorSaturation, dark: DarkInfo) {
         // 強さ 0 は切り捨てと同じ処理にする(途中の頭打ちの位置が違うと、縁の補間がわずかに変わるため)
@@ -74,6 +76,7 @@ struct LinearRGB {
             info.noiseAtBlack = ShadowDenoise.apply(&rgba, w, h, strength: Float(options.shadowNoiseReduction),
                                                     halfSize: options.halfSize).map(Double.init)
         }
+        if options.vignetteCorrection { vignette?.apply(&rgba, w, h) }
 
         let data = rgba.withUnsafeBufferPointer { Data(buffer: $0) }
         var image = CIImage(bitmapData: data, bytesPerRow: w * 16,
