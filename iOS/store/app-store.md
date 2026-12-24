@@ -92,7 +92,7 @@ RAW,現像,DNG,NEF,ProRAW,写真,編集,露出,ホワイトバランス,色温�
 
 ## 審査へのメモ（App Review への情報、4000）
 
-「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。録画（`review-recording.mp4`、撮り方は `recording-guide.md`）と、見本の RAW（`RawLab-sample.NEF`）を添付する。どちらも手元の `iOS/store` にだけ置き、リポジトリには入れない。
+「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。録画（`review-recording.mp4`、撮り方は `recording-guide.md`）を添付する。添付できるのは 1 つだけなので、見本の RAW はリンクで渡す。録画は手元の `iOS/store` にだけ置き、リポジトリには入れない。
 
 ```
 This is information about RawLab, version 1.0 (build 1).
@@ -104,7 +104,9 @@ A screen recording on a physical iPhone 16 Pro Max is attached (two recordings j
 RawLab develops RAW photos (DNG, Nikon NEF and other formats supported by iOS) on iPhone. It is for people who shoot RAW with an iPhone camera app or a dedicated camera and want to finish a photo without a computer.
 
 3. HOW TO USE
-The user interface is in Japanese. No login or setup is needed. The app opens RAW photos only (not JPEG or HEIF), so a sample RAW file is attached. Please save it to the Files app first. A ProRAW photo taken with an iPhone Pro also works.
+The user interface is in Japanese. No login or setup is needed. The app opens RAW photos only (not JPEG or HEIF). Sample RAW file (Nikon NEF, 29 MB, public domain):
+https://raw.pixls.us/data/Nikon/D5/LV5_4402.NEF
+Please open this link in Safari on the iPhone and download it, so that it is saved in the Files app. A ProRAW photo taken with an iPhone Pro also works.
 - Tap + at the top right, then 「ファイル」から選ぶ (choose from Files) or 写真アプリから選ぶ (choose from Photos), and select the RAW photo. The editor opens.
 - Choose 明るさ (Light), 色 (Color), 階調 (Tone) or 彩度 (Saturation), then drag the two arc-shaped dials at the bottom left and right corners. Light: contrast / exposure. Color: tint / temperature. Tone: shadows / highlights. Saturation: vibrance / saturation.
 - Tap a value label to reset that value.
