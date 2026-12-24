@@ -1,5 +1,6 @@
 package io.github.kamemamo.rawlab.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -211,18 +213,26 @@ private fun Dial(editor: Editor, param: Param, corner: Corner, radius: Dp, enabl
 private fun Photo(editor: Editor, group: ParamGroup, modifier: Modifier) {
     var showsOriginal by remember { mutableStateOf(false) }
     val comparing = group == ParamGroup.COLOR && !editor.cropping
+    val prefs = LocalContext.current.let { remember { it.getSharedPreferences("settings", Context.MODE_PRIVATE) } }
+    var showsHistogram by remember { mutableStateOf(prefs.getBoolean("showHistogram", true)) }
     Box(modifier.clipToBounds()) {
         val preview = editor.preview
         if (preview != null) {
             if (editor.cropping) {
-                CropView(preview, editor.edit.crop ?: CropRect.FULL, editor::setCrop)
+                CropView(preview.bitmap, editor.edit.crop ?: CropRect.FULL, editor::setCrop)
             } else {
+                val picture = (if (showsOriginal) editor.original else null) ?: preview
                 ZoomableImage(
-                    (if (showsOriginal) editor.original else null) ?: preview, editor.edit.crop,
+                    picture.bitmap, editor.edit.crop,
                     if (comparing) editor.grayMarker else null, if (comparing) editor::setGrayPoint else null,
                 )
                 CompareButton(showsOriginal, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)) { showsOriginal = it }
                 if (comparing) GrayComparisonPanel(editor)
+                if (showsHistogram) HistogramView(picture.histogram, Modifier.align(Alignment.TopStart).padding(10.dp))
+                HistogramButton(showsHistogram, Modifier.align(Alignment.TopEnd)) {
+                    showsHistogram = it
+                    prefs.edit().putBoolean("showHistogram", it).apply()
+                }
             }
         }
         if (editor.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
@@ -235,6 +245,18 @@ private fun Photo(editor: Editor, group: ParamGroup, modifier: Modifier) {
             )
         }
     }
+}
+
+/** ヒストグラムを出すかどうかの切り替え */
+@Composable
+private fun HistogramButton(on: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+    // 押せる範囲は見た目より広くする
+    Box(
+        modifier.size(52.dp).toggleable(on, role = Role.Switch, onValueChange = onChange)
+            .semantics { contentDescription = "ヒストグラム" }
+            .padding(10.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { Icon(R.drawable.ic_histogram, 17.dp, if (on) Color.Yellow else Color.White) }
 }
 
 /** 押している間だけ、調整する前を見せる */

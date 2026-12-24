@@ -39,10 +39,10 @@ class Editor(
     val item: RawItem,
     private val scope: CoroutineScope,
 ) {
-    var preview by mutableStateOf<Bitmap?>(null)
+    var preview by mutableStateOf<Picture?>(null)
         private set
     /** 調整する前(切り抜きだけをかけたもの) */
-    var original by mutableStateOf<Bitmap?>(null)
+    var original by mutableStateOf<Picture?>(null)
         private set
     var metadata by mutableStateOf<RawMetadata?>(null)
         private set
@@ -241,7 +241,7 @@ class Editor(
                     if (!item.folder.exists()) return@withContext
                     item.save(edit)
                     if (image != null) {
-                        val full = Renderer.preview(image, edit)
+                        val full = Renderer.preview(image, edit).bitmap
                         val k = minOf(PhotoLibrary.THUMBNAIL_SIZE / maxOf(full.width, full.height).toFloat(), 1f)
                         item.saveThumbnail(Bitmap.createScaledBitmap(
                             full, maxOf((full.width * k).toInt(), 1), maxOf((full.height * k).toInt(), 1), true))

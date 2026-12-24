@@ -117,7 +117,7 @@ fun CropControls(editor: Editor, modifier: Modifier = Modifier) {
             for ((name, ratio) in RATIOS) {
                 PillButton(name, {
                     // 縦の写真では縦長にする
-                    editor.preview?.let {
+                    editor.preview?.bitmap?.let {
                         editor.setCrop(CropRect.centered(if (it.width >= it.height) ratio else 1 / ratio, it.width, it.height))
                     }
                 })

@@ -172,7 +172,7 @@ class PhotoLibrary(private val context: Context) {
                 if (item.thumbnailFile.exists()) return@withContext
                 val image = NativeDecoder.open(item.raw.readBytes()).decode()
                 val small = LinearImage.reduce(image.rows(half = true), image.orientation, THUMBNAIL_SIZE)
-                item.saveThumbnail(Renderer.preview(small, item.loadEdit() ?: Edit()))
+                item.saveThumbnail(Renderer.preview(small, item.loadEdit() ?: Edit()).bitmap)
             }
         }
     }

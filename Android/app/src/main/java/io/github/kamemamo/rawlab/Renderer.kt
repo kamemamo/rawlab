@@ -8,14 +8,18 @@ import io.github.kamemamo.rawlab.decoder.SensorImage
 import io.github.kamemamo.rawlab.decoder.parallel
 import io.github.kamemamo.rawlab.develop.CropRect
 import io.github.kamemamo.rawlab.develop.Developer
+import io.github.kamemamo.rawlab.develop.Histogram
 import java.nio.IntBuffer
+
+/** 画面に出す写真と、そのヒストグラム */
+class Picture(val bitmap: Bitmap, val histogram: Histogram)
 
 /** 調整と切り抜きをかけて、Display P3 の Bitmap にする */
 object Renderer {
     private val P3 = ColorSpace.get(ColorSpace.Named.DISPLAY_P3)
 
     /** 縮めてある画像から、画面用に描く */
-    fun preview(image: LinearImage, edit: Edit): Bitmap {
+    fun preview(image: LinearImage, edit: Edit): Picture {
         val developer = Developer(edit.adjustments)
         val area = (edit.crop ?: CropRect.FULL).pixels(image.width, image.height)
         val pixels = IntArray(area.width * area.height)
@@ -23,11 +27,12 @@ object Renderer {
             developer.develop(image.rgb, ((area.top + y) * image.width + area.left) * 3, pixels, y * area.width, area.width)
         }
         // setPixels は色を sRGB とみなして変換してしまうので、中身をそのまま写す
-        return Bitmap.createBitmap(area.width, area.height, Bitmap.Config.ARGB_8888, false, P3).apply {
+        val bitmap = Bitmap.createBitmap(area.width, area.height, Bitmap.Config.ARGB_8888, false, P3).apply {
             copyPixelsFromBuffer(IntBuffer.wrap(pixels))
             // 縮めて表示するときに、細かい模様がちらつかないようにする
             setHasMipMap(true)
         }
+        return Picture(bitmap, Histogram.of(pixels, area.width, area.height))
     }
 
     /**
