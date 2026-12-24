@@ -22,7 +22,7 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
             let size = geometry.size
             let radius = isLandscape ? size.height * 0.34 : max(min(size.width * 0.36, size.height - headerHeight), 100)
             // 幅の狭い画面では、保存のボタンと真ん中の数字が重ならないように小さくして下げる
-            let isSmall = !isLandscape && radius < 130
+            let isSmall = !isLandscape && radius < 155
             ZStack {
                 if isLandscape {
                     columns(size: size, radius: radius)

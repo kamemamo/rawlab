@@ -39,6 +39,7 @@ struct LibraryView: View {
             }
             .navigationTitle("RawLab")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) { aboutMenu }
                 ToolbarItem(placement: .primaryAction) {
                     Menu { importButtons } label: { Label("写真を開く", systemImage: "plus") }
                         .disabled(importing)
@@ -71,6 +72,19 @@ struct LibraryView: View {
         } message: { _ in
             Text("RawLab に取り込んだ写しと編集内容が消えます。写真アプリや「ファイル」にある元の RAW は残ります。")
         }
+    }
+
+    private var aboutMenu: some View {
+        Menu {
+            Section("RawLab \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")") {
+                Link(destination: URL(string: "https://github.com/kamemamo/rawlab/blob/main/PRIVACY.md")!) {
+                    Label("プライバシーポリシー", systemImage: "hand.raised")
+                }
+                Link(destination: URL(string: "https://github.com/kamemamo/rawlab/issues")!) {
+                    Label("問い合わせ", systemImage: "questionmark.bubble")
+                }
+            }
+        } label: { Label("RawLab について", systemImage: "info.circle") }
     }
 
     @ViewBuilder private var importButtons: some View {

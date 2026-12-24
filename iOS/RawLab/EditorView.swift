@@ -18,6 +18,13 @@ struct EditorView: View {
     private let topBarHeight: CGFloat = 44
     /// 横画面で写真の左右に空ける幅(安全領域の内側)
     private let sideWidth: CGFloat = 134
+    /// 横画面の余白。左右に安全領域のない iPhone SE でも、画面の端に付かないようにする
+    private var landscapeInsets: EdgeInsets {
+        var insets = safeArea
+        insets.leading = max(insets.leading, 14)
+        insets.trailing = max(insets.trailing, 14)
+        return insets
+    }
 
     init(item: RawItem) { _model = State(initialValue: EditorModel(item: item)) }
 
@@ -76,10 +83,10 @@ struct EditorView: View {
                 .padding(.vertical, 8)
                 .padding(.horizontal, model.cropping ? 0 : sideWidth)
                 .padding(.trailing, model.cropping ? 300 : 0)
-                .padding(safeArea)
+                .padding(landscapeInsets)
             if model.cropping {
                 cropControls.frame(width: 300)
-                    .padding(safeArea)
+                    .padding(landscapeInsets)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             } else {
                 controls
@@ -88,7 +95,7 @@ struct EditorView: View {
     }
 
     private var controls: some View {
-        ArcControls(model: model, group: $group, isLandscape: isLandscape, safeArea: safeArea, sideWidth: sideWidth) {
+        ArcControls(model: model, group: $group, isLandscape: isLandscape, safeArea: landscapeInsets, sideWidth: sideWidth) {
             saveButton
         } library: {
             roundButton("一覧に戻る", "square.grid.2x2") { dismiss() }
