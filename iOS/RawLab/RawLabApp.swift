@@ -9,7 +9,7 @@ struct RawLabApp: App {
             LibraryView()
                 .environment(library)
                 .preferredColorScheme(.dark)
-                .tint(.orange)
+                .tint(.yellow)
         }
     }
 }

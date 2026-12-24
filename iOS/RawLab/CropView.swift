@@ -82,8 +82,7 @@ struct CropView: View {
 
 /// トリミングの下の段: 縦横比のボタンと、キャンセル・完了
 struct CropControls: View {
-    @Bindable var model: EditorModel
-    @State private var before: CropRect?
+    let model: EditorModel
 
     private let ratios: [(String, Double)] = [("1:1", 1), ("4:3", 4 / 3), ("3:2", 3 / 2), ("16:9", 16 / 9)]
 
@@ -101,15 +100,11 @@ struct CropControls: View {
             }
             .buttonStyle(.bordered).font(.footnote)
             HStack {
-                Button("キャンセル") {
-                    model.edit.settings.crop = before
-                    model.cropping = false
-                }
+                Button("キャンセル") { model.cancelCrop() }
                 Spacer()
                 Button("完了") { model.cropping = false }.bold()
             }
         }
         .padding(16)
-        .onAppear { before = model.edit.settings.crop }
     }
 }

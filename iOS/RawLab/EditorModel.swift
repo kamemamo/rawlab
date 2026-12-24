@@ -18,19 +18,94 @@ final class EditorModel {
     /// 自前のデコーダーで開けない理由(開けるなら nil)
     let nativeReason: String?
     var errorText: String?
-    var savedMessage: String?
+    /// 少しのあいだ写真の上に出す知らせ
+    private(set) var toast: String?
 
     var edit: Edit {
         didSet {
             guard edit != oldValue else { return }
             changed = true
+            storeSoon()
             if edit.decoderID != oldValue.decoderID { load() } else { render() }
         }
     }
 
     /// トリミングの画面では切り抜く前の全体を見せる
     var cropping = false {
-        didSet { if cropping != oldValue { render() } }
+        didSet {
+            guard cropping != oldValue else { return }
+            if cropping { cropBefore = edit.settings.crop } else { storeSoon() }
+            render()
+        }
+    }
+    /// トリミングを始める前の範囲(キャンセルで戻す)。途中で回転しても失わないよう、ここで持つ
+    private var cropBefore: CropRect?
+
+    func cancelCrop() {
+        edit.settings.crop = cropBefore
+        cropping = false
+    }
+
+    // MARK: - グレーと比べる
+
+    /// 「色」の組を選んでいる間だけ、タップした所の色を測る
+    var comparing = false { didSet { if comparing, !oldValue { render() } } }
+    private(set) var graySample: GraySample?
+    private(set) var matching = false
+    /// タップした所(切り抜く前の画像全体での割合)
+    private var tappedPoint: CGPoint?
+
+    /// 測る所。タップしていないか、切り抜きの外に出てしまったら、見えている範囲の真ん中
+    private var grayPoint: CGPoint {
+        let crop = edit.settings.crop ?? .full
+        if let p = tappedPoint {
+            let q = crop.fromImage(p)
+            if (0...1).contains(q.x), (0...1).contains(q.y) { return p }
+        }
+        return crop.toImage(CGPoint(x: 0.5, y: 0.5))
+    }
+
+    /// 見えている写真の中での、測る所の割合
+    var grayMarker: CGPoint { (edit.settings.crop ?? .full).fromImage(grayPoint) }
+
+    func setGrayPoint(_ shown: CGPoint) {
+        tappedPoint = (edit.settings.crop ?? .full).toImage(shown)
+        render()
+    }
+
+    /// 丸の所が無彩色になる色温度・色かぶりにする
+    func matchGray() {
+        guard let base, !matching else { return }
+        matching = true
+        let point = grayPoint, decoder = edit.decoderID
+        Task {
+            let found = await Task.detached(priority: .userInitiated) {
+                DevelopPipeline.solveWhiteBalance(base, at: point, temperatureRange: Param.temperature.range,
+                                                  tintRange: Param.tint.range)
+                    .map { r -> (DevelopSettings, GraySample?) in
+                        var s = DevelopSettings()
+                        s.temperature = Param.temperature.rounded(r.temperature)
+                        s.tint = Param.tint.rounded(r.tint)
+                        return (s, GraySample.measure(base, at: point, settings: s))
+                    }
+            }.value
+            matching = false
+            // 計算の間に別の所をタップしたり、デコーダーを替えたりしたら使わない
+            guard point == grayPoint, decoder == edit.decoderID else { return }
+            guard let (s, result) = found else {
+                showToast("明るすぎるか暗すぎて、合わせられません")
+                return
+            }
+            var settings = edit.settings
+            settings.temperature = s.temperature
+            settings.tint = s.tint
+            edit.settings = settings
+            if let result, max(abs(result.warmth), abs(result.magenta)) >= GraySample.tolerance {
+                showToast("偏りが大きく、近い所までしか合いません")
+            } else {
+                showToast("グレーに合わせました")
+            }
+        }
     }
 
     private var base: CIImage?
@@ -38,6 +113,7 @@ final class EditorModel {
     private var rendering = false
     private var needsRender = false
     private var loadTask: Task<Void, Never>?
+    private var storeTask: Task<Void, Never>?
 
     nonisolated private static let previewSize: CGFloat = 2400
 
@@ -101,18 +177,39 @@ final class EditorModel {
                 if cropping { settings.crop = nil }
                 var plain = DevelopSettings()
                 plain.crop = settings.crop
-                let (after, before) = await Task.detached(priority: .userInitiated) { [settings, plain] in
+                let point = comparing ? grayPoint : nil
+                let (after, before, sample) = await Task.detached(priority: .userInitiated) { [settings, plain] in
                     (DevelopPipeline.renderCGImage(DevelopPipeline.apply(settings, to: base)),
-                     DevelopPipeline.renderCGImage(DevelopPipeline.apply(plain, to: base)))
+                     DevelopPipeline.renderCGImage(DevelopPipeline.apply(plain, to: base)),
+                     point.flatMap { GraySample.measure(base, at: $0, settings: settings) })
                 }.value
                 if let after { preview = UIImage(cgImage: after) }
                 if let before { original = UIImage(cgImage: before) }
+                graySample = sample
             }
             rendering = false
         }
     }
 
+    private func showToast(_ text: String) {
+        toast = text
+        Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            if toast == text { toast = nil }
+        }
+    }
+
     func reset() { edit.settings = DevelopSettings() }
+
+    /// 手を止めて少したったら残す(途中でアプリが終わっても調整を失わないように)
+    private func storeSoon() {
+        storeTask?.cancel()
+        storeTask = Task {
+            try? await Task.sleep(for: .seconds(1))
+            // トリミングの途中はキャンセルできるので、終わってから残す
+            if !Task.isCancelled, !cropping { store() }
+        }
+    }
 
     /// 編集内容と、一覧用の小さな画像を残す
     func store() {
@@ -157,7 +254,7 @@ final class EditorModel {
                     request.creationDate = date
                     request.addResource(with: .photo, fileURL: file, options: nil)
                 }
-                savedMessage = "写真アプリに保存しました"
+                showToast("写真アプリに保存しました")
             } catch {
                 errorText = error.localizedDescription
             }
