@@ -112,7 +112,7 @@ RawLab develops DNG RAW photos on iPhone. It is for people who shoot RAW with an
 
 3. HOW TO USE
 The user interface is in Japanese. No login or setup is needed. The app opens DNG photos only (not JPEG, HEIF or other RAW formats). New imports of other RAW formats, which version 1.0 allowed, have been removed; photos imported earlier still open. Sample DNG file (42 MB, converted from a public domain photo):
-【見本の DNG を置いた場所の URL を入れる】
+https://github.com/kamemamo/rawlab/releases/download/sample-dng/RawLab-sample.dng
 Please open this link in Safari on the iPhone and download it, so that it is saved in the Files app. A ProRAW photo taken with an iPhone Pro also works.
 - Tap + at the top right, then 「ファイル」から選ぶ (choose from Files) or 写真アプリから選ぶ (choose from Photos), and select the RAW photo. The editor opens.
 - Choose 明るさ (Light), 色 (Color), 階調 (Tone) or 彩度 (Saturation), then drag the two arc-shaped dials at the bottom left and right corners. Light: contrast / exposure. Color: tint / temperature. Tone: shadows / highlights. Saturation: vibrance / saturation.
