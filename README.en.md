@@ -15,7 +15,7 @@ Requires an Apple silicon Mac and macOS 27 or later. The bundled manual (PDF) is
 
 ![RawLab on iPhone: finish a photo with the arc-shaped dials at the bottom corners](docs/readme/iphone.jpg)
 
-Develops RAW photos entirely on your iPhone. iOS 18 or later, free, with a Japanese user interface. It is currently in App Store review; a link will be added here once it is available.
+Develops RAW photos entirely on your iPhone. iOS 18 or later, free, with a Japanese user interface. Available on the [App Store](https://apps.apple.com/jp/app/rawlab/id6851467690).
 
 - **Opening photos**: from Photos, Files, or another app's share sheet. RAW only (JPEG and HEIF can't be opened)
 - **Adjustments**: turn the arc-shaped dials at the bottom corners with your thumbs. Light (exposure, contrast), color (temperature, tint), tone (highlights, shadows) and saturation (saturation, vibrance)
