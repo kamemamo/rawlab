@@ -1,4 +1,4 @@
-# App Store に載せる内容（iPhone 版 1.0、ビルド 1）
+# App Store に載せる内容（iPhone 版 1.1、ビルド 2）
 
 App Store Connect の入力欄に、そのまま写せるようにまとめています。（ ）の中は文字数の上限です。
 
@@ -30,11 +30,17 @@ App Store Connect の入力欄に、そのまま写せるようにまとめて�
 
 撮った RAW を、iPhone だけで仕上げる。左右の円弧のダイヤルを親指で回して、明るさと色を整えます。白やグレーの物をタップすれば、ホワイトバランスも合わせられます。
 
+## このバージョンの最新情報（4000）
+
+・新しく開ける写真を DNG だけにしました。ニコンの NEF、オリンパスの ORF など、ほかの RAW は取り込めなくなります。これまでに取り込んだ写真は、そのまま開けます
+・ヒストグラムを付けました。右上のボタンで表示と非表示を切り替えられます
+・色温度を +4500 K より上げると、色の補正が消えてしまう不具合を直しました。+4500 K までにしています
+
 ## 説明（4000）
 
-RawLab は、RAW の写真を iPhone だけで現像するアプリです。
+RawLab は、DNG 形式の RAW の写真を iPhone だけで現像するアプリです。
 
-DNG やニコンの NEF などを開き、画面の左右の下にある円弧のダイヤルを親指で回して仕上げます。元の RAW は変更しません。
+DNG を開き、画面の左右の下にある円弧のダイヤルを親指で回して仕上げます。元の RAW は変更しません。
 
 ■ 調整
 ・明るさ：露出、コントラスト
@@ -43,6 +49,7 @@ DNG やニコンの NEF などを開き、画面の左右の下にある円弧�
 ・彩度：彩度、自然な彩度
 ・項目名の所を押すと、その項目だけ元に戻ります
 ・「押して比較」を押している間、調整する前を表示
+・ヒストグラムを見ながら調整できます。表示と非表示を切り替えられます
 
 ■ グレーに合わせる
 ・白やグレーの物をタップすると、写った色と、同じ明るさのグレーが並びます
@@ -62,11 +69,11 @@ DNG やニコンの NEF などを開き、画面の左右の下にある円弧�
 
 縦向きと横向きのどちらでも使えます。広告もアカウントの登録もありません。写真を外部に送ることもありません。
 
-開けるのは RAW の写真だけです。JPEG や HEIF は開けません。
+開けるのは DNG の写真だけです。JPEG や HEIF、NEF や CR3 などほかの形式の RAW は開けません。
 
 ## キーワード（100、カンマ区切り）
 
-RAW,現像,DNG,NEF,ProRAW,写真,編集,露出,ホワイトバランス,色温度,トリミング,一眼,レタッチ
+RAW,現像,DNG,ProRAW,ヒストグラム,写真,編集,露出,ホワイトバランス,色温度,トリミング,一眼,レタッチ
 
 ## 画面写真と動画
 
@@ -76,7 +83,7 @@ RAW,現像,DNG,NEF,ProRAW,写真,編集,露出,ホワイトバランス,色温�
 | 画面写真 6.3 インチ | 1206×2622、横は 2622×1206 | `screenshot-6.3-*.png` |
 | App プレビュー（動画） | 886×1920、15〜30 秒 | `preview-6.9.mp4` |
 
-写っている写真は、raw.pixls.us の Nikon D5 のサンプル（CC0、LV5_4402.NEF）です。
+写っている写真は、raw.pixls.us の Nikon D5 のサンプル（CC0、LV5_4402.NEF）です。1.1 からは NEF を取り込めないので、撮り直すときや見本として渡すときは、同じ写真を DNG に直したものを使います。
 
 ## App のプライバシー
 
@@ -95,17 +102,17 @@ RAW,現像,DNG,NEF,ProRAW,写真,編集,露出,ホワイトバランス,色温�
 「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。録画（`review-recording.mp4`、撮り方は `recording-guide.md`）を添付する。添付できるのは 1 つだけなので、見本の RAW はリンクで渡す。録画は手元の `iOS/store` にだけ置き、リポジトリには入れない。
 
 ```
-This is information about RawLab, version 1.0 (build 1).
+This is information about RawLab, version 1.1 (build 2).
 
 1. SCREEN RECORDING
 A screen recording on a physical iPhone 16 Pro Max is attached (two recordings joined into one). It starts from the Home Screen and shows the dials, cropping, opening a RAW photo from Photos, matching to gray, comparing with the original, switching the decoder and saving. The app has no accounts, no user-generated content sharing, and no paid content.
 
 2. PURPOSE AND AUDIENCE
-RawLab develops RAW photos (DNG, Nikon NEF and other formats supported by iOS) on iPhone. It is for people who shoot RAW with an iPhone camera app or a dedicated camera and want to finish a photo without a computer.
+RawLab develops DNG RAW photos on iPhone. It is for people who shoot RAW with an iPhone camera app or a dedicated camera and want to finish a photo without a computer.
 
 3. HOW TO USE
-The user interface is in Japanese. No login or setup is needed. The app opens RAW photos only (not JPEG or HEIF). Sample RAW file (Nikon NEF, 29 MB, public domain):
-https://raw.pixls.us/data/Nikon/D5/LV5_4402.NEF
+The user interface is in Japanese. No login or setup is needed. The app opens DNG photos only (not JPEG, HEIF or other RAW formats). New imports of other RAW formats, which version 1.0 allowed, have been removed; photos imported earlier still open. Sample DNG file (42 MB, converted from a public domain photo):
+【見本の DNG を置いた場所の URL を入れる】
 Please open this link in Safari on the iPhone and download it, so that it is saved in the Files app. A ProRAW photo taken with an iPhone Pro also works.
 - Tap + at the top right, then 「ファイル」から選ぶ (choose from Files) or 写真アプリから選ぶ (choose from Photos), and select the RAW photo. The editor opens.
 - Choose 明るさ (Light), 色 (Color), 階調 (Tone) or 彩度 (Saturation), then drag the two arc-shaped dials at the bottom left and right corners. Light: contrast / exposure. Color: tint / temperature. Tone: shadows / highlights. Saturation: vibrance / saturation.

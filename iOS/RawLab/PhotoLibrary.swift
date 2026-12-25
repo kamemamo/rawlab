@@ -21,7 +21,14 @@ struct RawItem: Identifiable, Hashable, Sendable {
     var thumbnailFile: URL { folder.appendingPathComponent("thumbnail.jpg") }
 
     func loadEdit() -> Edit? {
-        (try? Data(contentsOf: editFile)).flatMap { try? JSONDecoder().decode(Edit.self, from: $0) }
+        guard var edit = (try? Data(contentsOf: editFile)).flatMap({ try? JSONDecoder().decode(Edit.self, from: $0) })
+        else { return nil }
+        // 1.0 では、色温度が効く範囲を超えると色の補正が消えていた。見えていた仕上がりを変えないよう、補正なしとして読む
+        if edit.settings.temperature > Param.temperature.range.upperBound {
+            edit.settings.temperature = 0
+            edit.settings.tint = 0
+        }
+        return edit
     }
 
     func save(_ edit: Edit) throws {
@@ -30,14 +37,15 @@ struct RawItem: Identifiable, Hashable, Sendable {
 }
 
 enum ImportError: LocalizedError {
-    case notRaw
+    case notDNG
 
     var errorDescription: String? {
-        "RAW の写真ではありません。DNG か、ニコンの NEF などを選んでください。"
+        "DNG の写真ではありません。開けるのは DNG だけです。NEF などの RAW は、DNG に変換すると開けます。"
     }
 }
 
-/// アプリの中に取り込んだ RAW の一覧。元のファイルは写すだけで、変更しない
+/// アプリの中に取り込んだ RAW の一覧。元のファイルは写すだけで、変更しない。
+/// 新しく取り込むのは DNG だけ。1.0 で取り込んだ NEF などは、一覧に残して引き続き開けるようにする
 @MainActor @Observable
 final class PhotoLibrary {
     private(set) var items: [RawItem] = []
@@ -57,7 +65,7 @@ final class PhotoLibrary {
         .sorted { $0.added > $1.added }
     }
 
-    /// RAW を写して一覧に足す
+    /// DNG を写して一覧に足す
     func add(_ source: URL) async throws -> RawItem {
         let item = try await Task.detached { try Self.copy(source) }.value
         items.insert(item, at: 0)
@@ -65,7 +73,7 @@ final class PhotoLibrary {
     }
 
     private nonisolated static func copy(_ source: URL) throws -> RawItem {
-        guard RawFiles.extensions.contains(source.pathExtension.lowercased()) else { throw ImportError.notRaw }
+        guard source.pathExtension.lowercased() == "dng" else { throw ImportError.notDNG }
         let scoped = source.startAccessingSecurityScopedResource()
         defer { if scoped { source.stopAccessingSecurityScopedResource() } }
 

@@ -4,12 +4,16 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// 写真アプリから受け取る RAW。渡されたファイルはすぐ消えるので、一時フォルダに写しておく
+private extension UTType {
+    static let dng = UTType(importedAs: "com.adobe.raw-image")
+}
+
+/// 写真アプリから受け取る DNG。渡されたファイルはすぐ消えるので、一時フォルダに写しておく
 private struct PickedRaw: Transferable {
     let url: URL
 
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(importedContentType: .rawImage) { received in
+        FileRepresentation(importedContentType: .dng) { received in
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let url = folder.appendingPathComponent(received.file.lastPathComponent)
@@ -55,13 +59,13 @@ struct LibraryView: View {
             picked = []
             importPhotos(items)
         }
-        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.rawImage], allowsMultipleSelection: true) { result in
+        .fileImporter(isPresented: $showsFiles, allowedContentTypes: [.dng], allowsMultipleSelection: true) { result in
             switch result {
             case .success(let urls): importFiles(urls)
             case .failure(let error): errorText = error.localizedDescription
             }
         }
-        // ほかのアプリの「共有」から渡された RAW
+        // ほかのアプリの「共有」から渡された DNG
         .onOpenURL { importFiles([$0], removeSource: true) }
         .alert("開けませんでした", isPresented: .init(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK") {}
@@ -70,7 +74,7 @@ struct LibraryView: View {
                             titleVisibility: .visible, presenting: deleting) { item in
             Button("削除", role: .destructive) { library.delete(item) }
         } message: { _ in
-            Text("RawLab に取り込んだ写しと編集内容が消えます。写真アプリや「ファイル」にある元の RAW は残ります。")
+            Text("RawLab に取り込んだ写しと編集内容が消えます。写真アプリや「ファイル」にある元の写真は残ります。")
         }
     }
 
@@ -94,9 +98,9 @@ struct LibraryView: View {
 
     private var emptyView: some View {
         ContentUnavailableView {
-            Label("RAW の写真がありません", systemImage: "camera.aperture")
+            Label("DNG の写真がありません", systemImage: "camera.aperture")
         } description: {
-            Text("DNG やニコンの NEF を開いて現像できます。\n元の RAW は変更しません。")
+            Text("DNG(RAW)の写真を開いて現像できます。\n元の DNG は変更しません。")
         } actions: {
             importButtons.buttonStyle(.bordered)
         }
@@ -118,10 +122,10 @@ struct LibraryView: View {
 
     private func importPhotos(_ items: [PhotosPickerItem]) {
         run(items) { item in
-            // RAW でない写真は、変換したものを渡されないよう先に断る
-            guard item.supportedContentTypes.contains(where: { $0.conforms(to: .rawImage) }),
+            // DNG でない写真は、変換したものを渡されないよう先に断る
+            guard item.supportedContentTypes.contains(where: { $0.conforms(to: .dng) }),
                   let raw = try await item.loadTransferable(type: PickedRaw.self)
-            else { throw ImportError.notRaw }
+            else { throw ImportError.notDNG }
             defer { try? FileManager.default.removeItem(at: raw.url.deletingLastPathComponent()) }
             return try await library.add(raw.url)
         }

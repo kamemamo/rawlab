@@ -15,10 +15,11 @@ Requires an Apple silicon Mac and macOS 27 or later. The bundled manual (PDF) is
 
 ![RawLab on iPhone: finish a photo with the arc-shaped dials at the bottom corners](docs/readme/iphone.jpg)
 
-Develops RAW photos entirely on your iPhone. iOS 18 or later, free, with a Japanese user interface. Available on the [App Store](https://apps.apple.com/jp/app/rawlab/id6851467690).
+Develops DNG photos entirely on your iPhone. iOS 18 or later, free, with a Japanese user interface. Available on the [App Store](https://apps.apple.com/jp/app/rawlab/id6851467690).
 
-- **Opening photos**: from Photos, Files, or another app's share sheet. RAW only (JPEG and HEIF can't be opened)
+- **Opening photos**: from Photos, Files, or another app's share sheet. DNG only (JPEG, HEIF and other RAW formats such as NEF can't be opened; photos imported with 1.0 still open in 1.1)
 - **Adjustments**: turn the arc-shaped dials at the bottom corners with your thumbs. Light (exposure, contrast), color (temperature, tint), tone (highlights, shadows) and saturation (saturation, vibrance)
+- **Histogram**: shown over the photo. Turn it on or off with the button at the top right
 - **Match to gray**: tap a white or gray object to see its color next to a neutral gray, then set temperature and tint in one tap
 - **Decoders**: RawLab's own (RawLab Native) and Apple's (Core Image). Photos the native decoder can't read open with Apple's. LibRaw and rawler are not included
 - **Crop and save**: crop freely or to 1:1, 4:3, 3:2 or 16:9, and save to Photos as HEIF or JPEG
