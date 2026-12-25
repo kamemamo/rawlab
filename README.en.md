@@ -2,16 +2,34 @@
 
 [日本語](README.md) | English
 
-A personal RAW developer for macOS. You can switch between several RAW decoders and compare their results side by side.
+A personal RAW developer for macOS. You can switch between several RAW decoders and compare their results side by side. There is also an [iPhone version](#iphone-version) for quick edits on the go.
 
 ![RawLab's main window: pick adjustments from the step thumbnails at the bottom](docs/readme/screenshot.jpg)
 
 ## Download
 
-Get the notarized app from [Releases](https://github.com/kamemamo/rawlab/releases) (`RawLab-<version>.zip`). Unzip it and drag `RawLab.app` into Applications.
+Get the notarized Mac app from [Releases](https://github.com/kamemamo/rawlab/releases) (`RawLab-<version>.zip`). Unzip it and drag `RawLab.app` into Applications.
 Requires an Apple silicon Mac and macOS 27 or later. The bundled manual (PDF) is in Japanese.
 
-## Requirements (building from source)
+## iPhone version
+
+![RawLab on iPhone: finish a photo with the arc-shaped dials at the bottom corners](docs/readme/iphone.jpg)
+
+Develops RAW photos entirely on your iPhone. iOS 18 or later, free, with a Japanese user interface. Available on the [App Store](https://apps.apple.com/jp/app/rawlab/id6851467690).
+
+- **Opening photos**: from Photos, Files, or another app's share sheet. RAW only (JPEG and HEIF can't be opened)
+- **Adjustments**: turn the arc-shaped dials at the bottom corners with your thumbs. Light (exposure, contrast), color (temperature, tint), tone (highlights, shadows) and saturation (saturation, vibrance)
+- **Match to gray**: tap a white or gray object to see its color next to a neutral gray, then set temperature and tint in one tap
+- **Decoders**: RawLab's own (RawLab Native) and Apple's (Core Image). Photos the native decoder can't read open with Apple's. LibRaw and rawler are not included
+- **Crop and save**: crop freely or to 1:1, 4:3, 3:2 or 16:9, and save to Photos as HEIF or JPEG
+- **The original RAW is never modified**. Edits are saved automatically, so you can pick up where you left off
+- Photos are never sent anywhere and no data is collected ([privacy policy](PRIVACY.md))
+
+It does not sync with the Mac version's library or edits.
+
+To build from source, open `iOS/RawLab.xcodeproj` in Xcode. LibRaw and Rust are not needed. To run it on a device, change the signing team and bundle ID to your own.
+
+## Requirements (building the Mac version from source)
 - Xcode / Swift 6
 - `brew install libraw`
 - Rust (for rawler). The first time, run `cd rawler-ffi && cargo build --release`
@@ -96,7 +114,8 @@ VERSION=0.1.0 ./scripts/make-dist.sh
 | `Sources/DecoderKit/Sidecar.swift` | Old-style sidecars (import only) |
 | `Sources/LibraryKit/` | Catalog (SQLite), folder scanning, fingerprint matching, versions, export history |
 | `Sources/rawlab-cli` | CLI |
-| `Sources/RawLabApp` | SwiftUI app |
+| `Sources/RawLabApp` | SwiftUI app (Mac) |
+| `iOS/` | iPhone app. Shares only `DecoderKit` with the Mac version. `iOS/store/` holds the App Store text and images |
 
 To add a decoder, implement `RawDecoder` and add it to `DecoderRegistry.all`.
 

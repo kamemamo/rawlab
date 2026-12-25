@@ -27,6 +27,8 @@ struct BayerMosaic {
     var rowBlack: [Float]? = nil
     /// 測った値(表示用)。デコーダーが埋める
     var darkInfo = DarkInfo(declaredBlack: 0)
+    /// レンズの周辺減光の補正(DNG に書かれているときだけ)
+    var vignette: Vignette? = nil
 
     /// リニア・デモザイク済み・WB 適用済みのリニア sRGB の画像と、センサーの飽和の地図にする
     func develop(_ options: DecodeOptions) -> (image: CIImage, saturation: SensorSaturation, dark: DarkInfo) {
@@ -66,6 +68,7 @@ struct BayerMosaic {
             info.noiseAtBlack = ShadowDenoise.apply(&rgb, w, h, strength: Float(options.shadowNoiseReduction),
                                                     halfSize: options.halfSize).map(Double.init)
         }
+        if options.vignetteCorrection { vignette?.apply(&rgb, w, h) }
 
         let data = rgb.withUnsafeBufferPointer { Data(buffer: $0) }
         var image = CIImage(bitmapData: data, bytesPerRow: w * 16,

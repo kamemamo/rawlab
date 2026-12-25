@@ -8,7 +8,10 @@ let rawlerLib = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
 
 let package = Package(
     name: "RawLab",
-    platforms: [.macOS("27.0")],  // Homebrew の LibRaw がこの macOS 向けにビルドされているので合わせる
+    platforms: [
+        .macOS("27.0"),  // Homebrew の LibRaw がこの macOS 向けにビルドされているので合わせる
+        .iOS("18.0"),    // iPhone 版(iOS/RawLab.xcodeproj)は DecoderKit だけを使う
+    ],
     products: [
         .library(name: "DecoderKit", targets: ["DecoderKit"]),
         .library(name: "LibraryKit", targets: ["LibraryKit"]),
@@ -22,8 +25,14 @@ let package = Package(
         .systemLibrary(name: "CRawler", path: "Sources/CRawler"),
         .target(
             name: "DecoderKit",
-            dependencies: ["CLibRaw", "CRawler"],
-            linkerSettings: [.unsafeFlags(["-L/opt/homebrew/opt/libraw/lib", "-L\(rawlerLib)"])]
+            // LibRaw と rawler は Mac だけ。iPhone 版は自前のデコーダーと Core Image で読む
+            dependencies: [
+                .target(name: "CLibRaw", condition: .when(platforms: [.macOS])),
+                .target(name: "CRawler", condition: .when(platforms: [.macOS])),
+            ],
+            linkerSettings: [
+                .unsafeFlags(["-L/opt/homebrew/opt/libraw/lib", "-L\(rawlerLib)"], .when(platforms: [.macOS])),
+            ]
         ),
         // RAW の場所・現像バージョン・書き出し履歴を SQLite で管理する
         .target(

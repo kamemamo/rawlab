@@ -39,6 +39,8 @@ struct DNGFile {
     let baselineExposure: Double
     /// XYZ → カメラ(D65 のもの。なければもう一方)
     let colorMatrix: [Double]?
+    /// レンズの周辺減光の補正(OpcodeList3 の FixVignetteRadial)
+    let vignette: Vignette?
     let exif: RawExif
     let littleEndian: Bool
     let rawData: Data
@@ -118,6 +120,7 @@ struct DNGFile {
         whiteLevel = int(raw, 50717) ?? ((1 << bitsPerSample) - 1)
         linearization = raw[50712].map { tiff.ints($0).map { UInt16(clamping: $0) } }
 
+        vignette = raw[51022].flatMap(tiff.bytes).flatMap(Vignette.init(opcodeList:))
         baselineExposure = reals(ifd0, 50730)?.first ?? 0
         asShotNeutral = reals(ifd0, 50728).flatMap { $0.count == 3 && $0.allSatisfy { $0 > 0 } ? $0 : nil }
         // 色の行列: 光源が D65(21)のものを使う。なければ ColorMatrix2、それもなければ 1

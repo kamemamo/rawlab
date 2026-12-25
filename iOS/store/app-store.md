@@ -1,0 +1,131 @@
+# App Store に載せる内容（iPhone 版 1.0、ビルド 1）
+
+App Store Connect の入力欄に、そのまま写せるようにまとめています。（ ）の中は文字数の上限です。
+
+## アプリの情報
+
+| 欄 | 内容 |
+|---|---|
+| 名前（30） | RawLab |
+| 名前が使われていたとき | RawLab - RAW現像 |
+| サブタイトル（30） | 円弧ダイヤルで仕上げるRAW現像 |
+| バンドル ID | io.github.kamemamo.rawlab.iphone |
+| SKU | rawlab-iphone |
+| 主なカテゴリ | 写真/ビデオ |
+| 値段 | 無料 |
+| 主な言語 | 日本語 |
+| 著作権 | 2026 mamoru matsuzawa |
+
+## URL
+
+| 欄 | 内容 |
+|---|---|
+| プライバシーポリシーの URL | https://github.com/kamemamo/rawlab/blob/main/PRIVACY.md |
+| サポートの URL | https://github.com/kamemamo/rawlab/issues |
+| マーケティングの URL（なくてよい） | https://github.com/kamemamo/rawlab |
+
+プライバシーポリシーは `main` に入ってから開けるようになります。提出の前に、開けることを確かめます。
+
+## プロモーション用テキスト（170）
+
+撮った RAW を、iPhone だけで仕上げる。左右の円弧のダイヤルを親指で回して、明るさと色を整えます。白やグレーの物をタップすれば、ホワイトバランスも合わせられます。
+
+## 説明（4000）
+
+RawLab は、RAW の写真を iPhone だけで現像するアプリです。
+
+DNG やニコンの NEF などを開き、画面の左右の下にある円弧のダイヤルを親指で回して仕上げます。元の RAW は変更しません。
+
+■ 調整
+・明るさ：露出、コントラスト
+・色：色温度、色かぶり
+・階調：ハイライト、シャドウ
+・彩度：彩度、自然な彩度
+・項目名の所を押すと、その項目だけ元に戻ります
+・「押して比較」を押している間、調整する前を表示
+
+■ グレーに合わせる
+・白やグレーの物をタップすると、写った色と、同じ明るさのグレーが並びます
+・2 つの境目が見えなくなるまでダイヤルを回すか、「合わせる」で色温度と色かぶりをまとめて決められます
+
+■ 2 つのデコーダー
+・RAW を読み取る部分を、RawLab 自前のものと Apple のものから選べます。同じ写真でも、色や細部の出方の違いを見比べられます
+・自前のデコーダーで読めない写真は、Apple のデコーダーで開きます
+
+■ トリミングと保存
+・自由な範囲か、1:1、4:3、3:2、16:9 で切り抜き
+・HEIF か JPEG で、写真アプリに保存
+・編集内容は自動で保存。あとから続きができます
+
+■ 開き方
+・写真アプリ、「ファイル」、ほかのアプリの「共有」から
+
+縦向きと横向きのどちらでも使えます。広告もアカウントの登録もありません。写真を外部に送ることもありません。
+
+開けるのは RAW の写真だけです。JPEG や HEIF は開けません。
+
+## キーワード（100、カンマ区切り）
+
+RAW,現像,DNG,NEF,ProRAW,写真,編集,露出,ホワイトバランス,色温度,トリミング,一眼,レタッチ
+
+## 画面写真と動画
+
+| 種類 | 大きさ | ファイル |
+|---|---|---|
+| 画面写真 6.9 インチ | 1320×2868、横は 2868×1320 | `screenshot-6.9-*.png` |
+| 画面写真 6.3 インチ | 1206×2622、横は 2622×1206 | `screenshot-6.3-*.png` |
+| App プレビュー（動画） | 886×1920、15〜30 秒 | `preview-6.9.mp4` |
+
+写っている写真は、raw.pixls.us の Nikon D5 のサンプル（CC0、LV5_4402.NEF）です。
+
+## App のプライバシー
+
+「データを収集しない」を選ぶ。
+
+## 年齢制限
+
+すべての質問に「なし」で、4+ になる見込み。
+
+## 輸出コンプライアンス
+
+暗号化を使っていない（`ITSAppUsesNonExemptEncryption = NO` を入れてある）。
+
+## 審査へのメモ（App Review への情報、4000）
+
+「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。録画（`review-recording.mp4`、撮り方は `recording-guide.md`）を添付する。添付できるのは 1 つだけなので、見本の RAW はリンクで渡す。録画は手元の `iOS/store` にだけ置き、リポジトリには入れない。
+
+```
+This is information about RawLab, version 1.0 (build 1).
+
+1. SCREEN RECORDING
+A screen recording on a physical iPhone 16 Pro Max is attached (two recordings joined into one). It starts from the Home Screen and shows the dials, cropping, opening a RAW photo from Photos, matching to gray, comparing with the original, switching the decoder and saving. The app has no accounts, no user-generated content sharing, and no paid content.
+
+2. PURPOSE AND AUDIENCE
+RawLab develops RAW photos (DNG, Nikon NEF and other formats supported by iOS) on iPhone. It is for people who shoot RAW with an iPhone camera app or a dedicated camera and want to finish a photo without a computer.
+
+3. HOW TO USE
+The user interface is in Japanese. No login or setup is needed. The app opens RAW photos only (not JPEG or HEIF). Sample RAW file (Nikon NEF, 29 MB, public domain):
+https://raw.pixls.us/data/Nikon/D5/LV5_4402.NEF
+Please open this link in Safari on the iPhone and download it, so that it is saved in the Files app. A ProRAW photo taken with an iPhone Pro also works.
+- Tap + at the top right, then 「ファイル」から選ぶ (choose from Files) or 写真アプリから選ぶ (choose from Photos), and select the RAW photo. The editor opens.
+- Choose 明るさ (Light), 色 (Color), 階調 (Tone) or 彩度 (Saturation), then drag the two arc-shaped dials at the bottom left and right corners. Light: contrast / exposure. Color: tint / temperature. Tone: shadows / highlights. Saturation: vibrance / saturation.
+- Tap a value label to reset that value.
+- With 色 (Color) selected, tap a white or gray object in the photo. The panel compares its color with a neutral gray. 合わせる (Match) sets temperature and tint. The panel can be dragged to the left or right side.
+- Press and hold 押して比較 to see the photo before adjustments.
+- The capsule at the top right switches the RAW decoder: 自前 (our own decoder) or Apple (Core Image). The capsule at the top left switches the output format: HEIF or JPEG.
+- The button at the bottom right opens cropping. 完了 = Done, キャンセル = Cancel.
+- The large round button saves the result to the Photos library, after the user allows adding photos. The original RAW file is never modified.
+- The button at the bottom left returns to the list. Touch and hold a photo in the list to delete it from the app.
+
+4. EXTERNAL SERVICES
+None. The app has no network communication, no third-party SDKs, no analytics, no ads, no authentication, no payment processor and no AI service. The privacy policy and support links open in the browser. No data is collected.
+
+5. REGIONAL DIFFERENCES
+None. The app works the same way in all regions.
+
+6. REGULATED INDUSTRY / THIRD-PARTY MATERIAL
+Not applicable. The sample photo is in the public domain (CC0, from raw.pixls.us).
+
+7. IN-APP PURCHASE
+None. The app is free and there is nothing to buy.
+```

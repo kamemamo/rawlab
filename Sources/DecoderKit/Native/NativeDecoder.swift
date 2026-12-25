@@ -226,6 +226,7 @@ public struct NativeDecoder: RawDecoder {
             orientation: orientation(dng.orientation))
         let declared = dng.black.values.reduce(0, +) / Double(max(dng.black.values.count, 1))
         mosaic.darkInfo = DarkInfo(declaredBlack: declared)
+        mosaic.vignette = dng.vignette
         if let ob = opticalBlack(full, dng, declared: Float(declared)) {
             mosaic.darkInfo.measuredBlack = Double(ob.mean)
             mosaic.darkInfo.rowBanding = Double(ob.banding)
@@ -306,7 +307,8 @@ public struct NativeDecoder: RawDecoder {
             asShotMul: asShot, daylightMul: color.daylight,
             matrix: color.matrix,
             exposureGain: Float(pow(2, dng.baselineExposure)),
-            orientation: orientation(dng.orientation))
+            orientation: orientation(dng.orientation),
+            vignette: dng.vignette)
     }
 
     // MARK: - メタデータ

@@ -499,7 +499,7 @@ extension DevelopSettings {
 extension DecodeOptions {
     private enum Keys: String, CodingKey {
         case demosaic, applyAsShotWB, halfSize, noiseReduction, highlight, highlightStrength
-        case keepBelowBlack, measuredBlack, shadowNoiseReduction
+        case keepBelowBlack, measuredBlack, shadowNoiseReduction, vignetteCorrection
     }
 
     /// 後から足した項目は既定値なら書かない(既存バージョンの内容ハッシュを変えない)
@@ -514,6 +514,7 @@ extension DecodeOptions {
         if keepBelowBlack { try c.encode(keepBelowBlack, forKey: .keepBelowBlack) }
         if measuredBlack { try c.encode(measuredBlack, forKey: .measuredBlack) }
         if shadowNoiseReduction != 0 { try c.encode(shadowNoiseReduction, forKey: .shadowNoiseReduction) }
+        if vignetteCorrection { try c.encode(vignetteCorrection, forKey: .vignetteCorrection) }
     }
 
     public init(from decoder: Decoder) throws {
@@ -528,5 +529,6 @@ extension DecodeOptions {
         keepBelowBlack = try c.decodeIfPresent(Bool.self, forKey: .keepBelowBlack) ?? false
         measuredBlack = try c.decodeIfPresent(Bool.self, forKey: .measuredBlack) ?? false
         shadowNoiseReduction = try c.decodeIfPresent(Double.self, forKey: .shadowNoiseReduction) ?? 0
+        vignetteCorrection = try c.decodeIfPresent(Bool.self, forKey: .vignetteCorrection) ?? false
     }
 }
