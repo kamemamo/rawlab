@@ -49,6 +49,78 @@ final class EditorModel {
         cropping = false
     }
 
+    // MARK: - トーンカーブ
+
+    /// 「カーブ」の組を選んでいる間だけ、グラフの背景のヒストグラムを作る
+    var curving = false { didSet { if curving, !oldValue { render() } } }
+    /// カーブをかける前のヒストグラム
+    private(set) var curveHistogram: Histogram?
+    /// curveHistogram を作ったときの設定。カーブだけを動かしている間は作り直さない
+    private var curveHistogramSettings: DevelopSettings?
+
+    /// 左の円弧で選ぶ、カーブの上の場所(元の明るさ、0〜1)
+    private var curveCursor = 0.5
+    /// となりの点との最小の間隔。これより近ければ、その点を選んでいるとみなす
+    nonisolated static let curveGap = 0.02
+
+    /// 両端を補った点
+    var curvePoints: [CurvePoint] { ToneCurve.normalized(edit.settings.curve) }
+
+    /// 選んでいる点の番号。点のない所を選んでいれば nil
+    var curveIndex: Int? {
+        let p = curvePoints
+        guard let i = p.indices.min(by: { abs(p[$0].x - curveCursor) < abs(p[$1].x - curveCursor) }),
+              abs(p[i].x - curveCursor) < Self.curveGap else { return nil }
+        return i
+    }
+
+    /// 選んでいる所の、元の明るさと仕上がり
+    var curveSpot: CurvePoint {
+        let p = curvePoints
+        if let i = curveIndex { return p[i] }
+        return CurvePoint(x: curveCursor, y: min(max(ToneCurve.evaluate(p, at: curveCursor), 0), 1))
+    }
+
+    func selectCurve(at x: Double) { curveCursor = min(max(x, 0), 1) }
+
+    /// 選んでいる所を動かす。点がなければ、そこに足す。両端は上下だけ、途中の点はとなりの点を越えない
+    func moveCurve(to y: Double, x: Double? = nil) {
+        var p = curvePoints
+        let y = min(max(y, 0), 1)
+        if let i = curveIndex {
+            p[i].y = y
+            if let x, i > 0, i < p.count - 1 {
+                p[i].x = min(max(x, p[i - 1].x + Self.curveGap), p[i + 1].x - Self.curveGap)
+            }
+            curveCursor = p[i].x
+        } else {
+            p.append(CurvePoint(x: curveCursor, y: y))
+        }
+        setCurve(p)
+    }
+
+    /// 選んでいる点を戻せるか。両端は、動かしてあるときだけ
+    var canResetCurve: Bool {
+        guard let i = curveIndex else { return false }
+        let p = curvePoints
+        return i > 0 && i < p.count - 1 || abs(p[i].y - p[i].x) > 0.001
+    }
+
+    /// 選んでいる点を消す。両端は元の高さに戻す
+    func resetCurve() {
+        guard let i = curveIndex else { return }
+        var p = curvePoints
+        if i > 0, i < p.count - 1 { p.remove(at: i) } else { p[i].y = i == 0 ? 0 : 1 }
+        setCurve(p)
+    }
+
+    /// 点のない直線なら空にする(調整していないのと同じにする)
+    func setCurve(_ points: [CurvePoint]) {
+        let p = ToneCurve.normalized(points)
+        let isStraight = p.count == 2 && abs(p[0].y) < 0.001 && abs(p[1].y - 1) < 0.001
+        edit.settings.curve = isStraight ? [] : p
+    }
+
     // MARK: - グレーと比べる
 
     /// 「色」の組を選んでいる間だけ、タップした所の色を測る
@@ -160,6 +232,7 @@ final class EditorModel {
             switch result {
             case .success(let (image, meta)):
                 base = image
+                curveHistogramSettings = nil
                 metadata = meta
                 render()
             case .failure(let error):
@@ -181,16 +254,21 @@ final class EditorModel {
                 var plain = DevelopSettings()
                 plain.crop = settings.crop
                 let point = comparing ? grayPoint : nil
-                let (after, before, sample) = await Task.detached(priority: .userInitiated) { [settings, plain] in
+                var uncurved = settings
+                uncurved.curve = []
+                let forCurve = curving && uncurved != curveHistogramSettings ? uncurved : nil
+                let (after, before, sample, beneath) = await Task.detached(priority: .userInitiated) { [settings, plain] in
                     func draw(_ s: DevelopSettings) -> (CGImage, Histogram?)? {
                         DevelopPipeline.renderCGImage(DevelopPipeline.apply(s, to: base)).map { ($0, Histogram($0)) }
                     }
                     return (draw(settings), draw(plain),
-                            point.flatMap { GraySample.measure(base, at: $0, settings: settings) })
+                            point.flatMap { GraySample.measure(base, at: $0, settings: settings) },
+                            forCurve.flatMap { draw($0)?.1 })
                 }.value
                 if let after { (preview, histogram) = (UIImage(cgImage: after.0), after.1) }
                 if let before { (original, originalHistogram) = (UIImage(cgImage: before.0), before.1) }
                 graySample = sample
+                if let beneath { (curveHistogram, curveHistogramSettings) = (beneath, forCurve) }
             }
             rendering = false
         }

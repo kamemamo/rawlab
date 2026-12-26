@@ -57,7 +57,7 @@ struct GrayComparisonView: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            moveButton
+            PanelHandle(isLeading: isLeading, onMove: onMove)
             chips
             if let message {
                 Text(message)
@@ -87,23 +87,6 @@ struct GrayComparisonView: View {
         .contentShape(.rect)
         // 枠の上を押しても、比べる点が動かないようにする
         .onTapGesture {}
-    }
-
-    /// つまみ。枠ごと指で動かせることの目印で、押しても反対側へ移る
-    private var moveButton: some View {
-        Button(action: onMove) {
-            HStack(spacing: 6) {
-                Image(systemName: "chevron.left").opacity(isLeading ? 0.25 : 1)
-                Capsule().frame(width: 26, height: 4)
-                Image(systemName: "chevron.right").opacity(isLeading ? 1 : 0.25)
-            }
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(.white.opacity(0.7))
-            .frame(maxWidth: .infinity, minHeight: 26)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(isLeading ? "枠を右へ動かす" : "枠を左へ動かす")
     }
 
     /// 境目で見比べられるように、すき間を空けずに並べる
@@ -190,33 +173,15 @@ private struct CastBar: View {
     }
 }
 
-/// 比較の枠を写真の左右どちらかの下に置く。指で左右に動かすと、離した所に近い側へ付く
+/// 比較の枠を写真の左右どちらかの下に置く
 struct GrayComparisonPanel: View {
     let model: EditorModel
     @AppStorage("grayPanelLeading") private var isLeading = false
-    @State private var drag: CGFloat = 0
 
     var body: some View {
-        GeometryReader { geometry in
-            let margin: CGFloat = 10
-            let travel = max(geometry.size.width - GrayComparisonView.width - margin * 2, 0)
-            let x = min(max((isLeading ? 0 : travel) + drag, 0), travel)
+        SidePanel(isLeading: $isLeading, width: GrayComparisonView.width, edge: .bottom) { move in
             GrayComparisonView(sample: model.graySample, matching: model.matching, isLeading: isLeading,
-                               onMatch: model.matchGray,
-                               onMove: { withAnimation(.snappy) { isLeading.toggle() } })
-                .offset(x: margin + x)
-                .gesture(DragGesture(minimumDistance: 8, coordinateSpace: .global)
-                    .onChanged { drag = $0.translation.width }
-                    .onEnded { g in
-                        // 軽くはじいたときも、その向きへ移す
-                        let end = (isLeading ? 0 : travel) + g.predictedEndTranslation.width
-                        withAnimation(.snappy) {
-                            isLeading = end < travel / 2
-                            drag = 0
-                        }
-                    })
-                .frame(maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, margin)
+                               onMatch: model.matchGray, onMove: move)
         }
     }
 }

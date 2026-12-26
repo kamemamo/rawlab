@@ -45,7 +45,10 @@ struct EditorView: View {
         // 下の端の近くで円弧を回すので、ホームへ戻る操作を 2 回目のなぞりまで待たせる
         .defersSystemGestures(on: .bottom)
         .task { if model.preview == nil { model.load() } }
-        .onChange(of: group, initial: true) { model.comparing = group == .color }
+        .onChange(of: group, initial: true) {
+            model.comparing = group == .color
+            model.curving = group == .curve
+        }
         .onDisappear { model.store() }
         .onChange(of: phase) { _, phase in if phase != .active { model.store() } }
         .alert("エラー", isPresented: .init(get: { model.errorText != nil }, set: { if !$0 { model.errorText = nil } })) {
@@ -137,14 +140,16 @@ struct EditorView: View {
         }
         .overlay {
             if group == .color, !model.cropping, model.preview != nil { GrayComparisonPanel(model: model) }
+            if group == .curve, !model.cropping, model.preview != nil { CurvePanel(model: model) }
         }
         .overlay(alignment: .topLeading) {
-            if showsHistogram, !model.cropping, let histogram = showsOriginal ? model.originalHistogram : model.histogram {
+            // カーブのグラフにはヒストグラムも入っているので、重ねて出さない
+            if showsHistogram, group != .curve, !model.cropping, let histogram = showsOriginal ? model.originalHistogram : model.histogram {
                 HistogramOverlay(histogram: histogram).padding(10)
             }
         }
         .overlay(alignment: .topTrailing) {
-            if !model.cropping, model.preview != nil { histogramButton }
+            if group != .curve, !model.cropping, model.preview != nil { histogramButton }
         }
         .overlay(alignment: .top) {
             if let toast = model.toast {

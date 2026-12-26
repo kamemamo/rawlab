@@ -27,24 +27,24 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
                 if isLandscape {
                     columns(size: size, radius: radius)
                 } else {
-                    picker.padding(.top, 6)
+                    picker.padding(.horizontal, 8).padding(.top, 6)
                         .frame(maxHeight: .infinity, alignment: .top)
                     HStack(alignment: .bottom) {
-                        valueLabel(group.params.left, .leading)
+                        leftLabel
                         Spacer()
-                        valueLabel(group.params.right, .trailing)
+                        rightLabel
                     }
                     .padding(.horizontal, 14)
                     .position(x: size.width / 2, y: size.height - radius - 23)
-                    shotInfo.frame(width: min(120, size.width * 0.32))
+                    centerInfo.frame(width: min(120, size.width * 0.32))
                         .position(x: size.width / 2, y: size.height - radius - (isSmall ? 8 : 0))
                     save.scaleEffect(isSmall ? 0.8 : 1)
                         .position(x: size.width / 2, y: size.height - (isSmall ? 44 : 72))
                 }
                 HStack(alignment: .bottom, spacing: 0) {
-                    dial(group.params.left, .left, radius)
+                    leftDial(radius)
                     Spacer(minLength: 0)
-                    dial(group.params.right, .right, radius)
+                    rightDial(radius)
                 }
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 library.position(x: 39, y: size.height - 42)
@@ -60,17 +60,17 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
             VStack(alignment: .leading, spacing: 12) {
                 picker
                 Spacer(minLength: 0)
-                valueLabel(group.params.left, .leading)
+                leftLabel
             }
             .frame(width: width, height: height)
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 6) {
                 menus
-                shotInfo
+                centerInfo
                 Spacer(minLength: 0)
                 save.frame(maxWidth: .infinity)
                 Spacer(minLength: 0)
-                valueLabel(group.params.right, .trailing)
+                rightLabel
             }
             .frame(width: width, height: height)
         }
@@ -82,7 +82,7 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
 
     // MARK: - 組の切り替えと数字
 
-    /// 縦画面は 1 列、横画面の細い所では 2×2 に並べる
+    /// 縦画面は 1 列、横画面の細い所では 2 列に並べる
     private var picker: some View {
         let layout = isLandscape
             ? AnyLayout(PairGrid())
@@ -90,7 +90,7 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
         return layout {
             ForEach(ParamGroup.allCases) { item in
                 let selected = item == group
-                let changed = value(item.params.left) != 0 || value(item.params.right) != 0
+                let changed = item.isChanged(model.edit.settings)
                 Button { group = item } label: {
                     HStack(spacing: 4) {
                         Text(item.rawValue)
@@ -109,6 +109,11 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
+    }
+
+    /// 円弧の間に出すもの。カーブのときは、点の操作のボタン
+    @ViewBuilder private var centerInfo: some View {
+        if group == .curve { CurveButtons(model: model) } else { shotInfo }
     }
 
     /// 撮ったときの設定
@@ -135,24 +140,80 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
     /// 輪のそばに出す、項目名といまの値。押すとその項目だけ 0 に戻す
     private func valueLabel(_ param: Param, _ alignment: HorizontalAlignment) -> some View {
         let v = value(param)
-        return Button { set(param, 0) } label: {
+        return valueLabel(param.title, param.text(v), alignment, changed: v != 0) { set(param, 0) }
+    }
+
+    private func valueLabel(_ title: String, _ text: String, _ alignment: HorizontalAlignment, changed: Bool, dimmed: Bool = true,
+                            reset: @escaping () -> Void) -> some View {
+        Button(action: reset) {
             VStack(alignment: alignment, spacing: 0) {
                 HStack(spacing: 4) {
-                    Text(param.title)
-                    if v != 0 { Image(systemName: "arrow.counterclockwise").foregroundStyle(.yellow) }
+                    Text(title)
+                    if changed { Image(systemName: "arrow.counterclockwise").foregroundStyle(.yellow) }
                 }
                 .font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
-                Text(param.text(v)).font(.system(size: 20, weight: .bold)).monospacedDigit()
+                Text(text).font(.system(size: 20, weight: .bold)).monospacedDigit()
             }
             .fixedSize()
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .disabled(v == 0)
-        .accessibilityLabel("\(param.title)を戻す")
+        .disabled(!changed && dimmed)
+        .accessibilityLabel("\(title)を戻す")
     }
 
+    @ViewBuilder private var leftLabel: some View {
+        if let params = group.params {
+            valueLabel(params.left, .leading)
+        } else {
+            valueLabel("元の明るさ", Self.level(model.curveSpot.x), .leading, changed: false, dimmed: false) {}
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var rightLabel: some View {
+        if let params = group.params {
+            valueLabel(params.right, .trailing)
+        } else {
+            valueLabel("仕上がり", Self.level(model.curveSpot.y), .trailing, changed: model.canResetCurve,
+                       dimmed: false, reset: model.resetCurve)
+        }
+    }
+
+    /// 0〜1 の明るさを、0〜255 の数字にする
+    private static func level(_ v: Double) -> String { "\(Int((v * 255).rounded()))" }
+
     // MARK: - 円弧のダイヤル
+
+    @ViewBuilder private func leftDial(_ radius: CGFloat) -> some View {
+        if let params = group.params {
+            dial(params.left, .left, radius)
+        } else {
+            curveDial("元の明るさ", .left, radius, model.curveSpot.x) { model.selectCurve(at: $0) }
+        }
+    }
+
+    @ViewBuilder private func rightDial(_ radius: CGFloat) -> some View {
+        if let params = group.params {
+            dial(params.right, .right, radius)
+        } else {
+            curveDial("仕上がり", .right, radius, model.curveSpot.y) { model.moveCurve(to: $0) }
+        }
+    }
+
+    /// カーブの円弧。左で直したい明るさを選び、右でそこを上げ下げする
+    private func curveDial(_ title: String, _ corner: ArcDial.Corner, _ radius: CGFloat, _ value: Double,
+                           set: @escaping (Double) -> Void) -> some View {
+        ArcDial(
+            corner: corner, radius: radius, title: title, valueText: Self.level(value),
+            value: Binding(get: { value * 255 }, set: { set($0 / 255) }),
+            range: 0...255, tickInterval: 5, degreesPerTick: 5, snap: 1,
+            label: { i, v in i % 5 == 0 ? "\(Int(v))" : nil }
+        )
+        .disabled(model.preview == nil)
+        .opacity(model.preview == nil ? 0.35 : 1)
+    }
 
     private func value(_ param: Param) -> Double { model.edit.settings[keyPath: param.keyPath] }
 
@@ -177,7 +238,7 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
     }
 }
 
-/// 4 つを 2×2 に並べる
+/// 2 列に並べる
 private struct PairGrid: Layout {
     private let rowHeight: CGFloat = 32
 

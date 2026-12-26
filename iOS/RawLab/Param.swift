@@ -89,19 +89,26 @@ enum Param: String, Identifiable {
     }
 }
 
-/// 操作の組。左右の円弧に、1 組の項目を割り当てる
+/// 操作の組。左右の円弧に、1 組の項目を割り当てる。カーブだけは、円弧でグラフの上の点を動かす
 enum ParamGroup: String, CaseIterable, Identifiable {
-    case light = "明るさ", color = "色", tone = "階調", saturation = "彩度"
+    case light = "明るさ", color = "色", tone = "階調", saturation = "彩度", curve = "カーブ"
 
     var id: String { rawValue }
 
     /// よく使うほうを、右の親指で回せる右に置く
-    var params: (left: Param, right: Param) {
+    var params: (left: Param, right: Param)? {
         switch self {
         case .light: (.contrast, .exposure)
         case .color: (.tint, .temperature)
         case .tone: (.shadows, .highlights)
         case .saturation: (.vibrance, .saturation)
+        case .curve: nil
         }
+    }
+
+    /// 調整してあるか
+    func isChanged(_ s: DevelopSettings) -> Bool {
+        guard let params else { return !s.curve.isEmpty }
+        return s[keyPath: params.left.keyPath] != 0 || s[keyPath: params.right.keyPath] != 0
     }
 }
