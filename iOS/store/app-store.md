@@ -1,4 +1,4 @@
-# App Store に載せる内容（iPhone 版 1.1、ビルド 2）
+# App Store に載せる内容（iPhone 版 1.2、ビルド 3）
 
 App Store Connect の入力欄に、そのまま写せるようにまとめています。（ ）の中は文字数の上限です。
 
@@ -32,9 +32,8 @@ App Store Connect の入力欄に、そのまま写せるようにまとめて�
 
 ## このバージョンの最新情報（4000）
 
-・新しく開ける写真を DNG だけにしました。ニコンの NEF、オリンパスの ORF など、ほかの RAW は取り込めなくなります。これまでに取り込んだ写真は、そのまま開けます
-・ヒストグラムを付けました。右上のボタンで表示と非表示を切り替えられます
-・色温度を +4500 K より上げると、色の補正が消えてしまう不具合を直しました。+4500 K までにしています
+・トーンカーブを足しました。「カーブ」を選ぶと、左のダイヤルで直したい明るさを選び、右のダイヤルでそこを明るく・暗くできます。グラフは指でも動かせます
+・「弱い S 字」「明るく」など、よく使う形も選べます
 
 ## 説明（4000）
 
@@ -47,6 +46,7 @@ DNG を開き、画面の左右の下にある円弧のダイヤルを親指で�
 ・色：色温度、色かぶり
 ・階調：ハイライト、シャドウ
 ・彩度：彩度、自然な彩度
+・カーブ：直したい明るさを選んで上げ下げするトーンカーブ。グラフを見ながら、ダイヤルでも指でも動かせます
 ・項目名の所を押すと、その項目だけ元に戻ります
 ・「押して比較」を押している間、調整する前を表示
 ・ヒストグラムを見ながら調整できます。表示と非表示を切り替えられます
@@ -73,7 +73,7 @@ DNG を開き、画面の左右の下にある円弧のダイヤルを親指で�
 
 ## キーワード（100、カンマ区切り）
 
-RAW,現像,DNG,ProRAW,ヒストグラム,写真,編集,露出,ホワイトバランス,色温度,トリミング,一眼,レタッチ
+RAW,現像,DNG,ProRAW,トーンカーブ,ヒストグラム,写真,編集,露出,ホワイトバランス,色温度,トリミング,一眼,レタッチ
 
 ## 画面写真と動画
 
@@ -99,23 +99,24 @@ RAW,現像,DNG,ProRAW,ヒストグラム,写真,編集,露出,ホワイトバラ
 
 ## 審査へのメモ（App Review への情報、4000）
 
-「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。1.0 では録画（`review-recording.mp4`、撮り方は `recording-guide.md`）を添付した。1.1 は新しい録画なしで出し、求められたら撮り直す。添付できるのは 1 つだけなので、見本の RAW はリンクで渡す。録画は手元の `iOS/store` にだけ置き、リポジトリには入れない。
+「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。1.0 では録画（`review-recording.mp4`、撮り方は `recording-guide.md`）を添付した。1.1 は新しい録画なしで出して通った。1.2 も録画なしで出し、求められたら撮り直す。添付できるのは 1 つだけなので、見本の RAW はリンクで渡す。録画は手元の `iOS/store` にだけ置き、リポジトリには入れない。
 
 ```
-This is information about RawLab, version 1.1 (build 2).
+This is information about RawLab, version 1.2 (build 3).
 
 1. SCREEN RECORDING
-A screen recording on a physical iPhone was provided with version 1.0. The screens and steps are the same in version 1.1, except for a new histogram at the top left of the photo (the button at the top right turns it on or off). We can send a new recording if you need one. The app has no accounts, no user-generated content sharing, and no paid content.
+A screen recording on a physical iPhone was provided with version 1.0. The screens and steps are the same, except for the histogram added in version 1.1 (top left of the photo; the button at the top right turns it on or off) and the tone curve added in version 1.2 (see section 3). We can send a new recording if you need one. The app has no accounts, no user-generated content sharing, and no paid content.
 
 2. PURPOSE AND AUDIENCE
 RawLab develops DNG RAW photos on iPhone. It is for people who shoot RAW with an iPhone camera app or a dedicated camera and want to finish a photo without a computer.
 
 3. HOW TO USE
-The user interface is in Japanese. No login or setup is needed. The app opens DNG photos only (not JPEG, HEIF or other RAW formats). New imports of other RAW formats, which version 1.0 allowed, have been removed; photos imported earlier still open. Sample DNG file (42 MB, converted from a public domain photo):
+The user interface is in Japanese. No login or setup is needed. The app opens DNG photos only (not JPEG, HEIF or other RAW formats). Sample DNG file (42 MB, converted from a public domain photo):
 https://github.com/kamemamo/rawlab/releases/download/sample-dng/RawLab-sample.dng
 Please open this link in Safari on the iPhone and download it, so that it is saved in the Files app. A ProRAW photo taken with an iPhone Pro also works.
 - Tap + at the top right, then 「ファイル」から選ぶ (choose from Files) or 写真アプリから選ぶ (choose from Photos), and select the RAW photo. The editor opens.
 - Choose 明るさ (Light), 色 (Color), 階調 (Tone) or 彩度 (Saturation), then drag the two arc-shaped dials at the bottom left and right corners. Light: contrast / exposure. Color: tint / temperature. Tone: shadows / highlights. Saturation: vibrance / saturation.
+- New in version 1.2: choose カーブ (Curve). A small graph appears on the photo. The left dial picks the original brightness to edit, and the right dial raises or lowers it. You can also drag on the graph. よく使う形 offers preset shapes, and 点を消す removes the selected point.
 - Tap a value label to reset that value.
 - With 色 (Color) selected, tap a white or gray object in the photo. The panel compares its color with a neutral gray. 合わせる (Match) sets temperature and tint. The panel can be dragged to the left or right side.
 - Press and hold 押して比較 to see the photo before adjustments.

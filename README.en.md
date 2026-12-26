@@ -19,6 +19,7 @@ Develops DNG photos entirely on your iPhone. iOS 18 or later, free, with a Japan
 
 - **Opening photos**: from Photos, Files, or another app's share sheet. DNG only (JPEG, HEIF and other RAW formats such as NEF can't be opened; photos imported with 1.0 still open in 1.1)
 - **Adjustments**: turn the arc-shaped dials at the bottom corners with your thumbs. Light (exposure, contrast), color (temperature, tint), tone (highlights, shadows) and saturation (saturation, vibrance)
+- **Tone curve**: choose カーブ (Curve), pick the brightness to edit with the left dial, and raise or lower it with the right one. You can also drag on the graph or start from a preset shape (1.2 and later)
 - **Histogram**: shown over the photo. Turn it on or off with the button at the top right
 - **Match to gray**: tap a white or gray object to see its color next to a neutral gray, then set temperature and tint in one tap
 - **Decoders**: RawLab's own (RawLab Native) and Apple's (Core Image). Photos the native decoder can't read open with Apple's. LibRaw and rawler are not included
