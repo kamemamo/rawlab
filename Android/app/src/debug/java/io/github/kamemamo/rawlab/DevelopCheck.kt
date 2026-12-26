@@ -1,6 +1,7 @@
 package io.github.kamemamo.rawlab
 
 import io.github.kamemamo.rawlab.develop.Adjustments
+import io.github.kamemamo.rawlab.develop.CurvePoint
 import io.github.kamemamo.rawlab.develop.Developer
 import java.io.File
 import java.nio.ByteOrder
@@ -26,9 +27,11 @@ object DevelopCheck {
         val out = IntArray(w * h)
         println("  平均の差  99.9% の差  最大の差  時間   調整(8bit の段階。0〜255)")
         File(args[1]).readLines().filter { it.isNotBlank() && !it.startsWith("#") }.forEachIndexed { n, line ->
-            val v = line.split(" ").map { it.toDouble() }
+            val fields = line.split(" ")
+            val v = fields.take(8).map { it.toDouble() }
+            val curve = fields.drop(8).map { p -> p.split(",").let { CurvePoint(it[0].toDouble(), it[1].toDouble()) } }
             val start = System.nanoTime()
-            val developer = Developer(Adjustments(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]))
+            val developer = Developer(Adjustments(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], curve))
             IntStream.range(0, h).parallel().forEach { developer.develop(rgb, it * w * 3, out, it * w, w) }
             val millis = (System.nanoTime() - start) / 1_000_000
             val histogram = LongArray(256)

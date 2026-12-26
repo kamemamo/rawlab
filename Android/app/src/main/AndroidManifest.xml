@@ -6,7 +6,7 @@
         android:name=".RawLabApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="RawLab"
+        android:label="${label}"
         android:largeHeap="true"
         android:supportsRtl="true"
         android:theme="@style/RawLab">

@@ -24,7 +24,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -34,17 +36,22 @@ fun Icon(@DrawableRes id: Int, size: Dp, tint: Color = Color.White, modifier: Mo
 
 /** 丸い地のボタン */
 @Composable
-fun PillButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, highlighted: Boolean = false) {
+fun PillButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, highlighted: Boolean = false,
+    /** 狭い所に置く小さいもの */
+    compact: Boolean = false,
+) {
     Text(
         text,
         color = if (highlighted) Color.Black else Color.White,
-        fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+        fontSize = if (compact) 12.sp else 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+        lineHeight = if (compact) 16.sp else TextUnit.Unspecified, textAlign = TextAlign.Center,
         modifier = modifier
             .alpha(if (enabled) 1f else 0.4f)
             .clip(RoundedCornerShape(50))
             .background(if (highlighted) Color.Yellow else Color.White.copy(alpha = 0.15f))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = if (compact) 6.dp else 12.dp, vertical = if (compact) 5.dp else 6.dp),
     )
 }
 

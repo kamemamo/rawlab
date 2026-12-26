@@ -13,8 +13,11 @@ import io.github.kamemamo.rawlab.decoder.RawException
 import io.github.kamemamo.rawlab.decoder.RawMetadata
 import io.github.kamemamo.rawlab.develop.Adjustments
 import io.github.kamemamo.rawlab.develop.CropRect
+import io.github.kamemamo.rawlab.develop.CurvePoint
 import io.github.kamemamo.rawlab.develop.GraySample
+import io.github.kamemamo.rawlab.develop.Histogram
 import io.github.kamemamo.rawlab.develop.Spot
+import io.github.kamemamo.rawlab.develop.ToneCurve
 import java.io.IOException
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -97,6 +100,70 @@ class Editor(
         storeSoon()
         redraw.trySend(Unit)
     }
+
+    // --- トーンカーブ ---
+
+    /** カーブをかける前のヒストグラム。「カーブ」の組を選んでいる間だけ作る */
+    var curveHistogram by mutableStateOf<Histogram?>(null)
+        private set
+    /** curveHistogram を作ったときの内容。カーブだけを動かしている間は作り直さない */
+    private var curveHistogramEdit: Edit? = null
+    var curving = false
+        set(value) {
+            if (value && !field) redraw.trySend(Unit)
+            field = value
+        }
+
+    /** 左の円弧で選ぶ、カーブの上の場所(元の明るさ、0〜1) */
+    private var curveCursor by mutableStateOf(0.5)
+
+    /** 両端を補った点 */
+    val curvePoints by derivedStateOf { ToneCurve.normalized(edit.adjustments.curve) }
+
+    /** 選んでいる点の番号。点のない所を選んでいれば null */
+    val curveIndex by derivedStateOf {
+        curvePoints.indices.minBy { abs(curvePoints[it].x - curveCursor) }.takeIf { abs(curvePoints[it].x - curveCursor) < CURVE_GAP }
+    }
+
+    /** 選んでいる所の、元の明るさと仕上がり */
+    val curveSpot by derivedStateOf {
+        curveIndex?.let { curvePoints[it] }
+            ?: CurvePoint(curveCursor, ToneCurve.evaluate(curvePoints, curveCursor).coerceIn(0.0, 1.0))
+    }
+
+    /** 選んでいる点を戻せるか。両端は、動かしてあるときだけ */
+    val canResetCurve by derivedStateOf {
+        curveIndex?.let { it in 1..<curvePoints.size - 1 || abs(curvePoints[it].y - curvePoints[it].x) > 0.001 } ?: false
+    }
+
+    fun selectCurve(x: Double) {
+        curveCursor = x.coerceIn(0.0, 1.0)
+    }
+
+    /** 選んでいる所を動かす。点がなければ、そこに足す。両端は上下だけ、途中の点はとなりの点を越えない */
+    fun moveCurve(y: Double, x: Double? = null) {
+        val p = curvePoints.toMutableList()
+        val i = curveIndex
+        if (i == null) {
+            p.add(CurvePoint(curveCursor, y.coerceIn(0.0, 1.0)))
+        } else {
+            val to = if (x == null || i == 0 || i == p.size - 1) p[i].x
+            else x.coerceIn(p[i - 1].x + CURVE_GAP, p[i + 1].x - CURVE_GAP)
+            p[i] = CurvePoint(to, y.coerceIn(0.0, 1.0))
+            curveCursor = to
+        }
+        setCurve(p)
+    }
+
+    /** 選んでいる点を消す。両端は元の高さに戻す */
+    fun resetCurve() {
+        val i = curveIndex ?: return
+        val p = curvePoints.toMutableList()
+        if (i in 1..<p.size - 1) p.removeAt(i) else p[i] = p[i].copy(y = if (i == 0) 0.0 else 1.0)
+        setCurve(p)
+    }
+
+    fun setCurve(points: List<CurvePoint>) = setAdjustments(edit.adjustments.copy(curve = ToneCurve.simplified(points)))
 
     // --- グレーと比べる ---
 
@@ -194,6 +261,11 @@ class Editor(
         while (true) {
             val now = shown()
             preview = withContext(Dispatchers.Default) { Renderer.preview(small, now) }
+            val uncurved = now.copy(adjustments = now.adjustments.copy(curve = emptyList()))
+            if (curving && uncurved != curveHistogramEdit) {
+                curveHistogram = withContext(Dispatchers.Default) { Renderer.preview(small, uncurved).histogram }
+                curveHistogramEdit = uncurved
+            }
             if (withTimeoutOrNull(SETTLE_MILLIS) { redraw.receive() } != null) continue
             preview = withContext(Dispatchers.Default) { Renderer.preview(large, now) }
             if (original == null || originalCrop != now.crop) {
@@ -294,5 +366,7 @@ class Editor(
         const val LARGE = 2400
         const val SMALL = 1080
         const val SETTLE_MILLIS = 200L
+        /** カーブの、となりの点との最小の間隔。これより近ければ、その点を選んでいるとみなす */
+        const val CURVE_GAP = 0.02
     }
 }

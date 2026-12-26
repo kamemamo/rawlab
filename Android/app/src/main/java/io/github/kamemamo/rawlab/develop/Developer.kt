@@ -7,7 +7,7 @@ import kotlin.math.sqrt
 
 /**
  * 調整をかけて、画面用の色にする。DevelopPipeline.swift と同じ順:
- * 露出 → 色温度 → ハイライト → ベースのトーンカーブ(コントラスト)→ シャドウ → 自然な彩度 → 彩度。
+ * 露出 → 色温度 → ハイライト → ベースのトーンカーブ(コントラスト)→ シャドウ → トーンカーブ → 自然な彩度 → 彩度。
  * どれも画素ごとの計算なので、1 行ずつ、どの順でも処理できる
  */
 class Developer(private val a: Adjustments) {
@@ -20,6 +20,10 @@ class Developer(private val a: Adjustments) {
     private val tone = RootTable { toneCurve(it.toDouble(), a.contrast).toFloat() }
     /** 明るさ → 掛ける倍率 */
     private val shadows = if (a.shadows != 0.0) RootTable { shadowGain(it.toDouble(), a.shadows).toFloat() } else null
+    private val curve = if (a.curve.isNotEmpty()) {
+        val points = ToneCurve.normalized(a.curve)
+        RootTable { decode(ToneCurve.evaluate(points, encode(it.toDouble())).coerceIn(0.0, 1.0)).toFloat() }
+    } else null
     private val vibrance = if (a.vibrance != 0.0) AdjustTables.vibrance(a.vibrance) else null
     /** 自然な彩度を上げるときの、色が振り切れる倍率までのどこまで上げるか(0〜1) */
     private val relative = if (a.vibrance > 0) relativeGains(vibrance!!) else null
@@ -34,6 +38,7 @@ class Developer(private val a: Adjustments) {
         val p3 = P3_FROM_SRGB
         val hl = highlights
         val sh = shadows
+        val cv = curve
         val vib = vibrance
         val rel = relative
         val sat = saturation
@@ -67,6 +72,11 @@ class Developer(private val a: Adjustments) {
                 r = minOf(r * k, 1f)
                 g = minOf(g * k, 1f)
                 b = minOf(b * k, 1f)
+            }
+            if (cv != null) {
+                r = cv[r]
+                g = cv[g]
+                b = cv[b]
             }
             if (vib != null) {
                 val mean = (r + g + b) * 0.33333f

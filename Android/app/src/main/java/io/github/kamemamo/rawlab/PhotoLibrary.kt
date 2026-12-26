@@ -13,6 +13,8 @@ import io.github.kamemamo.rawlab.decoder.NativeDecoder
 import io.github.kamemamo.rawlab.decoder.RawException
 import io.github.kamemamo.rawlab.develop.Adjustments
 import io.github.kamemamo.rawlab.develop.CropRect
+import io.github.kamemamo.rawlab.develop.CurvePoint
+import io.github.kamemamo.rawlab.develop.ToneCurve
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -31,6 +34,9 @@ import org.json.JSONObject
 data class Edit(val adjustments: Adjustments = Adjustments(), val crop: CropRect? = null) {
     fun toJson(): String = JSONObject().apply {
         Param.entries.forEach { put(it.name.lowercase(), it.get(adjustments)) }
+        if (adjustments.curve.isNotEmpty()) {
+            put("curve", JSONArray(adjustments.curve.map { JSONArray(listOf(it.x, it.y)) }))
+        }
         crop?.let {
             put("crop", JSONObject().put("x", it.x).put("y", it.y).put("width", it.width).put("height", it.height))
         }
@@ -43,6 +49,12 @@ data class Edit(val adjustments: Adjustments = Adjustments(), val crop: CropRect
             Param.entries.forEach { p ->
                 val v = json.optDouble(p.name.lowercase(), 0.0)
                 if (v.isFinite()) a = p.set(a, v.coerceIn(p.range))
+            }
+            json.optJSONArray("curve")?.let { list ->
+                val points = (0 until list.length()).map { i ->
+                    list.getJSONArray(i).run { CurvePoint(getDouble(0).coerceIn(0.0, 1.0), getDouble(1).coerceIn(0.0, 1.0)) }
+                }
+                a = a.copy(curve = ToneCurve.simplified(points))
             }
             val crop = json.optJSONObject("crop")?.run {
                 CropRect(getDouble("x"), getDouble("y"), getDouble("width"), getDouble("height"))

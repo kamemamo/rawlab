@@ -23,6 +23,10 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        // -Pdev を付けると、Google Play から入れたものと並べて入れられる確認用になる
+        val dev = project.hasProperty("dev")
+        if (dev) applicationIdSuffix = ".dev"
+        manifestPlaceholders["label"] = if (dev) "RawLab 確認用" else "RawLab"
     }
 
     signingConfigs {

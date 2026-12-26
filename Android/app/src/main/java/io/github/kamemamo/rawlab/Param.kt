@@ -53,10 +53,18 @@ enum class Param(
     }
 }
 
-/** 操作の組。左右の円弧に、1 組の項目を割り当てる。よく使うほうを、右の親指で回せる右に置く */
-enum class ParamGroup(val title: String, val left: Param, val right: Param) {
+/**
+ * 操作の組。左右の円弧に、1 組の項目を割り当てる。よく使うほうを、右の親指で回せる右に置く。
+ * カーブだけは、円弧でグラフの上の点を動かす(left と right がない)
+ */
+enum class ParamGroup(val title: String, val left: Param?, val right: Param?) {
     LIGHT("明るさ", Param.CONTRAST, Param.EXPOSURE),
     COLOR("色", Param.TINT, Param.TEMPERATURE),
     TONE("階調", Param.SHADOWS, Param.HIGHLIGHTS),
     SATURATION("彩度", Param.VIBRANCE, Param.SATURATION),
+    CURVE("カーブ", null, null);
+
+    /** 調整してあるか */
+    fun isChanged(a: Adjustments): Boolean =
+        if (left == null || right == null) a.curve.isNotEmpty() else left.get(a) != 0.0 || right.get(a) != 0.0
 }

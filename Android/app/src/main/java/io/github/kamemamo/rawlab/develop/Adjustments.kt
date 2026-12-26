@@ -18,4 +18,6 @@ data class Adjustments(
     val saturation: Double = 0.0,
     /** 自然な彩度、-1〜1 */
     val vibrance: Double = 0.0,
+    /** トーンカーブの点。空なら直線 */
+    val curve: List<CurvePoint> = emptyList(),
 )

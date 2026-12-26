@@ -15,10 +15,15 @@ let image = CIImage(bitmapData: rgba.withUnsafeBufferPointer { Data(buffer: $0) 
                     size: CGSize(width: w, height: h), format: .RGBAf, colorSpace: CGColorSpace(name: CGColorSpace.linearSRGB))
 var output = Data()
 for line in try String(contentsOfFile: args[2], encoding: .utf8).split(separator: "\n") where !line.hasPrefix("#") {
-    let v = line.split(separator: " ").map { Double($0)! }
+    let fields = line.split(separator: " ")
+    let v = fields.prefix(8).map { Double($0)! }
     var s = DevelopSettings()
     (s.exposure, s.contrast, s.temperature, s.tint) = (v[0], v[1], v[2], v[3])
     (s.highlights, s.shadows, s.saturation, s.vibrance) = (v[4], v[5], v[6], v[7])
+    s.curve = fields.dropFirst(8).map { p in
+        let xy = p.split(separator: ",").map { Double($0)! }
+        return CurvePoint(x: xy[0], y: xy[1])
+    }
     var out = [UInt8](repeating: 0, count: w * h * 4)
     DevelopPipeline.context.render(DevelopPipeline.apply(s, to: image), toBitmap: &out, rowBytes: w * 4, bounds: image.extent,
                                    format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.displayP3))

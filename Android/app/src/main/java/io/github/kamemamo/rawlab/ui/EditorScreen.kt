@@ -89,6 +89,7 @@ fun EditorScreen(item: RawItem, library: PhotoLibrary, onClose: () -> Unit) {
     var group by remember { mutableStateOf(ParamGroup.LIGHT) }
 
     LaunchedEffect(editor) { editor.run() }
+    LaunchedEffect(editor, group) { editor.curving = group == ParamGroup.CURVE }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(editor) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) editor.store() }
@@ -121,22 +122,22 @@ fun EditorScreen(item: RawItem, library: PhotoLibrary, onClose: () -> Unit) {
                 }
                 val column = Modifier.width(side - 8.dp).height(maxHeight - radius - 6.dp).padding(top = 8.dp)
                 Column(column.align(Alignment.TopStart)) {
-                    // 細い所なので 2 × 2 に並べる
+                    // 細い所なので 2 つずつ並べる
                     for (pair in ParamGroup.entries.chunked(2)) {
                         GroupPicker(pair, group, editor.edit.adjustments, Modifier.fillMaxWidth()) { group = it }
                         Spacer(Modifier.height(4.dp))
                     }
                     Spacer(Modifier.weight(1f))
-                    ValueLabel(group.left, editor, Alignment.Start, Modifier.padding(start = 8.dp))
+                    LeftLabel(group, editor, Alignment.Start, Modifier.padding(start = 8.dp))
                 }
                 Column(column.align(Alignment.TopEnd), horizontalAlignment = Alignment.CenterHorizontally) {
                     ResetButton(editor)
                     Spacer(Modifier.height(6.dp))
-                    ShotInfo(editor, Modifier.fillMaxWidth().padding(horizontal = 8.dp))
+                    CenterInfo(group, editor, Modifier.fillMaxWidth().padding(horizontal = 8.dp))
                     Spacer(Modifier.weight(1f))
                     SaveButton(editor)
                     Spacer(Modifier.weight(1f))
-                    ValueLabel(group.right, editor, Alignment.End, Modifier.align(Alignment.End).padding(end = 8.dp))
+                    RightLabel(group, editor, Alignment.End, Modifier.align(Alignment.End).padding(end = 8.dp))
                 }
                 Corners(editor, group, radius, ready, onClose)
             } else {
@@ -154,18 +155,18 @@ fun EditorScreen(item: RawItem, library: PhotoLibrary, onClose: () -> Unit) {
                 }
                 GroupPicker(
                     ParamGroup.entries, group, editor.edit.adjustments,
-                    Modifier.align(Alignment.TopCenter).padding(top = TOP_BAR + photoHeight + 8.dp).width(312.dp),
+                    Modifier.align(Alignment.TopCenter).padding(top = TOP_BAR + photoHeight + 8.dp).width(minOf(maxWidth - 8.dp, 340.dp)),
                 ) { group = it }
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = radius + 6.dp)) {
-                    ValueLabel(group.left, editor, Alignment.Start)
+                    LeftLabel(group, editor, Alignment.Start)
                     Spacer(Modifier.weight(1f))
-                    ValueLabel(group.right, editor, Alignment.End)
+                    RightLabel(group, editor, Alignment.End)
                 }
                 Column(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    ShotInfo(editor, Modifier.width(infoWidth))
+                    CenterInfo(group, editor, Modifier.width(infoWidth))
                     SaveButton(editor)
                 }
                 Corners(editor, group, radius, ready, onClose)
@@ -184,8 +185,16 @@ fun EditorScreen(item: RawItem, library: PhotoLibrary, onClose: () -> Unit) {
 /** 左右の下の角: 円弧のダイヤルと、その内側のボタン */
 @Composable
 private fun BoxScope.Corners(editor: Editor, group: ParamGroup, radius: Dp, ready: Boolean, onClose: () -> Unit) {
-    Dial(editor, group.left, Corner.LEFT, radius, ready, Modifier.align(Alignment.BottomStart))
-    Dial(editor, group.right, Corner.RIGHT, radius, ready, Modifier.align(Alignment.BottomEnd))
+    val left = Modifier.align(Alignment.BottomStart)
+    val right = Modifier.align(Alignment.BottomEnd)
+    if (group.left == null || group.right == null) {
+        // 左で直したい明るさを選び、右でそこを上げ下げする
+        CurveDial(Corner.LEFT, radius, "元の明るさ", editor.curveSpot.x, ready, left, editor::selectCurve)
+        CurveDial(Corner.RIGHT, radius, "仕上がり", editor.curveSpot.y, ready, right) { editor.moveCurve(it) }
+    } else {
+        Dial(editor, group.left, Corner.LEFT, radius, ready, left)
+        Dial(editor, group.right, Corner.RIGHT, radius, ready, right)
+    }
     val size = if (radius < 125.dp) 37.dp else 42.dp
     CornerButton("一覧に戻る", R.drawable.ic_grid, size, RoundedCornerShape(8.dp),
         Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp), onClick = onClose)
@@ -208,6 +217,36 @@ private fun Dial(editor: Editor, param: Param, corner: Corner, radius: Dp, enabl
     }
 }
 
+private val LEVELS = 0.0..255.0
+
+/** 0〜1 の明るさを、0〜255 の数字にする */
+private fun level(v: Double) = "${(v * 255).roundToInt()}"
+
+@Composable
+private fun CurveDial(
+    corner: Corner, radius: Dp, title: String, value: Double, enabled: Boolean, modifier: Modifier, onChange: (Double) -> Unit,
+) = ArcDial(
+    corner, radius, title, level(value), value * 255, { onChange(it / 255) }, LEVELS, tickInterval = 5.0, degreesPerTick = 5.0,
+    modifier, enabled, snap = 1.0, tickLabel = { i, v -> if (i % 5 == 0) "${v.roundToInt()}" else null },
+)
+
+@Composable
+private fun LeftLabel(group: ParamGroup, editor: Editor, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
+    if (group.left != null) ValueLabel(group.left, editor, alignment, modifier)
+    else ValueLabel("元の明るさ", level(editor.curveSpot.x), false, alignment, modifier) {}
+}
+
+@Composable
+private fun RightLabel(group: ParamGroup, editor: Editor, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
+    if (group.right != null) ValueLabel(group.right, editor, alignment, modifier)
+    else ValueLabel("仕上がり", level(editor.curveSpot.y), editor.canResetCurve, alignment, modifier, editor::resetCurve)
+}
+
+/** 円弧の間に出すもの。カーブのときは、点の操作のボタン */
+@Composable
+private fun CenterInfo(group: ParamGroup, editor: Editor, modifier: Modifier) =
+    if (group == ParamGroup.CURVE) CurveButtons(editor, modifier) else ShotInfo(editor, modifier)
+
 /** 写真と、その上に重ねる表示 */
 @Composable
 private fun Photo(editor: Editor, group: ParamGroup, modifier: Modifier) {
@@ -228,8 +267,11 @@ private fun Photo(editor: Editor, group: ParamGroup, modifier: Modifier) {
                 )
                 CompareButton(showsOriginal, Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)) { showsOriginal = it }
                 if (comparing) GrayComparisonPanel(editor)
-                if (showsHistogram) HistogramView(picture.histogram, Modifier.align(Alignment.TopStart).padding(10.dp))
-                HistogramButton(showsHistogram, Modifier.align(Alignment.TopEnd)) {
+                // カーブのグラフにはヒストグラムも入っているので、重ねて出さない
+                val curving = group == ParamGroup.CURVE
+                if (curving) CurvePanel(editor)
+                if (showsHistogram && !curving) HistogramView(picture.histogram, Modifier.align(Alignment.TopStart).padding(10.dp))
+                if (!curving) HistogramButton(showsHistogram, Modifier.align(Alignment.TopEnd)) {
                     showsHistogram = it
                     prefs.edit().putBoolean("showHistogram", it).apply()
                 }
@@ -291,7 +333,7 @@ private fun GroupPicker(
     Row(modifier) {
         for (item in items) {
             val chosen = item == group
-            val changed = item.left.get(adjustments) != 0.0 || item.right.get(adjustments) != 0.0
+            val changed = item.isChanged(adjustments)
             Row(
                 Modifier.weight(1f).clip(RoundedCornerShape(50))
                     .background(if (chosen) Color.White.copy(alpha = 0.18f) else Color.Transparent)
@@ -314,18 +356,25 @@ private fun GroupPicker(
 @Composable
 private fun ValueLabel(param: Param, editor: Editor, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
     val value = param.get(editor.edit.adjustments)
+    ValueLabel(param.title, param.text(value), value != 0.0, alignment, modifier) {
+        editor.setAdjustments(param.set(editor.edit.adjustments, 0.0))
+    }
+}
+
+@Composable
+private fun ValueLabel(
+    title: String, text: String, changed: Boolean, alignment: Alignment.Horizontal, modifier: Modifier, onReset: () -> Unit,
+) {
     Column(
-        modifier.clickable(enabled = value != 0.0, onClickLabel = "${param.title}を戻す") {
-            editor.setAdjustments(param.set(editor.edit.adjustments, 0.0))
-        },
+        modifier.clickable(enabled = changed, onClickLabel = "${title}を戻す", onClick = onReset),
         horizontalAlignment = alignment,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(param.title, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, lineHeight = 15.sp,
+            Text(title, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, lineHeight = 15.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-            if (value != 0.0) Icon(R.drawable.ic_reset, 13.dp, Color.Yellow)
+            if (changed) Icon(R.drawable.ic_reset, 13.dp, Color.Yellow)
         }
-        Text(param.text(value), color = Color.White, fontSize = 19.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
+        Text(text, color = Color.White, fontSize = 19.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold,
             maxLines = 1, softWrap = false)
     }
 }
