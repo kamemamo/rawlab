@@ -20,7 +20,9 @@ public struct Sidecar: Codable, Sendable {
 
     public static func load(for raw: URL) -> Sidecar? {
         guard let data = try? Data(contentsOf: url(for: raw)) else { return nil }
-        return try? JSONDecoder().decode(Sidecar.self, from: data)
+        var sidecar = try? JSONDecoder().decode(Sidecar.self, from: data)
+        sidecar?.settings.resetIneffectiveWhiteBalance()
+        return sidecar
     }
 
     public func save(for raw: URL) throws {

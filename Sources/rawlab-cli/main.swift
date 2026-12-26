@@ -316,7 +316,7 @@ do {
         let d = try DecoderRegistry.decode(o.files[0], preferred: o.decoder, options: opts)
         guard let base = DevelopPipeline.materialize(d.image, maxPixel: 2400),
               let r = DevelopPipeline.solveWhiteBalance(base, at: CGPoint(x: x, y: y),
-                                                        temperatureRange: -5000...5000, tintRange: -60...60)
+                                                        temperatureRange: DevelopSettings.temperatureRange, tintRange: -60...60)
         else { print("この点では決められません"); exit(1) }
         print(String(format: "色温度 %+.0f K / 色かぶり %+.1f  (%@)", r.temperature, r.tint, d.decoderID))
         if let p = DevelopPipeline.samplePoint(base, at: CGPoint(x: x, y: y)) {

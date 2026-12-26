@@ -32,7 +32,7 @@ enum AdjustTab: String, CaseIterable, Identifiable, Hashable {
     /// ホワイトバランスは 2 方向のマス目(横: 色温度 9 段階、縦: 色かぶり 3 段階)
     var grid: (x: AdjustParam, y: AdjustParam)? {
         guard self == .whiteBalance else { return nil }
-        return (AdjustParam(\.temperature, -5000...5000, coarse: 1000, fine: 100, format: "%+.0f K", count: 9),
+        return (AdjustParam(\.temperature, DevelopSettings.temperatureRange, coarse: 1000, fine: 100, format: "%+.0f K", count: 9),
                 AdjustParam(\.tint, -60...60, coarse: 12, fine: 4, format: "%+.0f", count: 3))
     }
 

@@ -29,6 +29,7 @@ public final class Catalog: @unchecked Sendable {
         try FileManager.default.createDirectory(at: libraryURL, withIntermediateDirectories: true)
         db = try SQLiteDB(path: libraryURL.appendingPathComponent("catalog.sqlite").path)
         try migrate()
+        try resetIneffectiveWhiteBalance()
     }
 
     func locked<T>(_ body: () throws -> T) rethrows -> T {
@@ -84,6 +85,26 @@ public final class Catalog: @unchecked Sendable {
             value TEXT NOT NULL
         );
         """)
+    }
+
+    /// 色温度が上限を超えて保存されたバージョン(0.6.8 まで)を、見た目の変わらない値に直す。
+    /// 現像結果は同じなので、書き出し済みの記録も新しいハッシュに合わせ、「要再書き出し」にしない
+    private func resetIneffectiveWhiteBalance() throws {
+        try locked {
+            let rows = try db.query("""
+                SELECT id, photo_id, name, decoder_id, decode_options, settings, created_at, updated_at FROM versions
+                WHERE CASE WHEN json_valid(settings) THEN json_extract(settings, '$.temperature') > ? ELSE 0 END
+                """, [.double(DevelopSettings.temperatureRange.upperBound)])
+            for r in rows {
+                var v = Self.version(r)
+                let oldHash = v.contentHash
+                v.settings.resetIneffectiveWhiteBalance()
+                _ = try db.run("UPDATE exports SET settings_hash = ? WHERE version_id = ? AND settings_hash = ?",
+                               [.text(v.contentHash), .int(v.id), .text(oldHash)])
+                _ = try db.run("UPDATE versions SET settings = ? WHERE id = ?",
+                               [.text(Self.json(v.settings)), .int(v.id)])
+            }
+        }
     }
 
     // MARK: - 設定

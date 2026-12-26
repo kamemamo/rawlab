@@ -424,6 +424,20 @@ public enum RawThumbnail {
     }
 }
 
+// MARK: - 色温度の上限
+
+extension DevelopSettings {
+    /// 色温度の補正の範囲。+4500 を超えると、Core Image は色かぶりも含めて補正を何もしなくなる
+    public static let temperatureRange: ClosedRange<Double> = -5000...4500
+
+    /// 上限を超えた保存データ(0.6.8 まで)を、そのときの見た目のまま(= 補正なし)の値にする
+    public mutating func resetIneffectiveWhiteBalance() {
+        guard temperature > Self.temperatureRange.upperBound else { return }
+        temperature = 0
+        tint = 0
+    }
+}
+
 // MARK: - 将来項目を足しても古い保存データを読めるよう、欠けているキーは既定値にする
 
 extension DevelopSettings {
