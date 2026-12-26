@@ -1,7 +1,7 @@
 import DecoderKit
 import SwiftUI
 
-/// 調整できる項目。範囲は Mac 版と同じ
+/// 調整できる項目。範囲は Mac 版と同じ(色温度の上限だけは、補正が効く所で止める)
 enum Param: String, Identifiable {
     case exposure = "露出", contrast = "コントラスト", temperature = "色温度", tint = "色かぶり"
     case highlights = "ハイライト", shadows = "シャドウ", saturation = "彩度", vibrance = "自然な彩度"
@@ -25,7 +25,8 @@ enum Param: String, Identifiable {
     var range: ClosedRange<Double> {
         switch self {
         case .exposure: -2.5...2.5
-        case .temperature: -5000...5000
+        // +4500 を超えると、Core Image は色かぶりも含めて補正を何もしなくなる
+        case .temperature: -5000...4500
         case .tint: -60...60
         case .highlights: 0...1
         default: -1...1

@@ -3,15 +3,12 @@
 <plist version="1.0"><dict>
   <key>CFBundleDocumentTypes</key>
   <array><dict>
-    <key>CFBundleTypeName</key><string>RAW 写真</string>
+    <key>CFBundleTypeName</key><string>DNG 写真</string>
     <key>CFBundleTypeRole</key><string>Viewer</string>
     <key>LSHandlerRank</key><string>Alternate</string>
     <key>LSItemContentTypes</key>
     <array>
       <string>com.adobe.raw-image</string>
-      <string>com.nikon.raw-image</string>
-      <string>com.olympus.raw-image</string>
-      <string>public.camera-raw-image</string>
     </array>
   </dict></array>
   <key>LSSupportsOpeningDocumentsInPlace</key><false/>
