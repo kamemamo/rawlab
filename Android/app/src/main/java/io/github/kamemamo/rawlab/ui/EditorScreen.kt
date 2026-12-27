@@ -162,6 +162,8 @@ fun EditorScreen(item: RawItem, library: PhotoLibrary, onClose: () -> Unit) {
                     Spacer(Modifier.weight(1f))
                     RightLabel(group, editor, Alignment.End)
                 }
+                // 円弧の触れる範囲は四角く、間のボタンに重なる。ボタンが押せるように、円弧を先に置く
+                Corners(editor, group, radius, ready, onClose)
                 Column(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -169,7 +171,6 @@ fun EditorScreen(item: RawItem, library: PhotoLibrary, onClose: () -> Unit) {
                     CenterInfo(group, editor, Modifier.width(infoWidth))
                     SaveButton(editor)
                 }
-                Corners(editor, group, radius, ready, onClose)
             }
         }
     }

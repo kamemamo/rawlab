@@ -140,6 +140,13 @@ class Editor(
         curveCursor = x.coerceIn(0.0, 1.0)
     }
 
+    /** 選んでいる所の、左(暗い側)か右(明るい側)のとなりの点。両端の点も含む */
+    fun neighborPoint(forward: Boolean): CurvePoint? {
+        val x = curveSpot.x
+        val others = curvePoints.filterIndexed { i, _ -> i != curveIndex }
+        return if (forward) others.firstOrNull { it.x > x } else others.lastOrNull { it.x < x }
+    }
+
     /** 選んでいる所を動かす。点がなければ、そこに足す。両端は上下だけ、途中の点はとなりの点を越えない */
     fun moveCurve(y: Double, x: Double? = null) {
         val p = curvePoints.toMutableList()

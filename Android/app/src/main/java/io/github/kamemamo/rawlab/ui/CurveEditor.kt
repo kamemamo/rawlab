@@ -1,15 +1,24 @@
 package io.github.kamemamo.rawlab.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -21,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -28,9 +39,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import io.github.kamemamo.rawlab.Editor
+import io.github.kamemamo.rawlab.R
 import io.github.kamemamo.rawlab.develop.CurvePoint
 import io.github.kamemamo.rawlab.develop.Histogram
 import io.github.kamemamo.rawlab.develop.ToneCurve
@@ -75,8 +90,26 @@ fun CurveButtons(editor: Editor, modifier: Modifier) {
                 }
             }
         }
-        PillButton("点を消す", editor::resetCurve, Modifier.fillMaxWidth(), enabled = editor.canResetCurve, compact = true)
+        // 画面が狭いか文字が大きいときは、文字が切れないように上のボタンより広げる
+        Row(Modifier.wrapContentWidth(unbounded = true).height(IntrinsicSize.Min), Arrangement.spacedBy(3.dp)) {
+            StepButton(editor, "左の点を選ぶ", R.drawable.ic_left, forward = false)
+            PillButton("点を消す", editor::resetCurve, enabled = editor.canResetCurve, compact = true)
+            StepButton(editor, "右の点を選ぶ", R.drawable.ic_right, forward = true)
+        }
     }
+}
+
+/** となりの点へ移るボタン。円弧で点に合わせる手間を省く */
+@Composable
+private fun StepButton(editor: Editor, title: String, @DrawableRes icon: Int, forward: Boolean) {
+    val point = if (editor.preview == null) null else editor.neighborPoint(forward)
+    Box(
+        Modifier.width(28.dp).fillMaxHeight().alpha(if (point != null) 1f else 0.4f).clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.15f))
+            .clickable(enabled = point != null, role = Role.Button) { point?.let { editor.selectCurve(it.x) } }
+            .semantics { contentDescription = title },
+        Alignment.Center,
+    ) { Icon(icon, 16.dp) }
 }
 
 /**
