@@ -37,11 +37,31 @@ struct CurveButtons: View {
             } label: { label("よく使う形") }
                 .buttonStyle(.plain)
                 .disabled(model.preview == nil)
-            Button(action: model.resetCurve) { label("点を消す") }
-                .buttonStyle(.plain)
-                .disabled(!model.canResetCurve)
-                .opacity(model.canResetCurve ? 1 : 0.4)
+            HStack(spacing: 3) {
+                stepButton("左の点を選ぶ", "chevron.left", forward: false)
+                Button(action: model.resetCurve) { label("点を消す") }
+                    .buttonStyle(.plain)
+                    .disabled(!model.canResetCurve)
+                    .opacity(model.canResetCurve ? 1 : 0.4)
+                stepButton("右の点を選ぶ", "chevron.right", forward: true)
+            }
         }
+    }
+
+    /// となりの点へ移るボタン。円弧で点に合わせる手間を省く
+    private func stepButton(_ title: String, _ icon: String, forward: Bool) -> some View {
+        let point = model.preview == nil ? nil : model.neighborPoint(forward: forward)
+        return Button { if let point { model.selectCurve(at: point.x) } } label: {
+            Image(systemName: icon).font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 30, height: 26)
+                .background(.white.opacity(0.15), in: .capsule)
+                // 小さいので、少し外を押しても効くようにする
+                .contentShape(Rectangle().inset(by: -4))
+        }
+        .buttonStyle(.plain)
+        .disabled(point == nil)
+        .opacity(point == nil ? 0.4 : 1)
+        .accessibilityLabel(title)
     }
 
     private func label(_ text: String) -> some View {

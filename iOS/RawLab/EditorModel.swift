@@ -83,6 +83,12 @@ final class EditorModel {
 
     func selectCurve(at x: Double) { curveCursor = min(max(x, 0), 1) }
 
+    /// 選んでいる所の、左(暗い側)か右(明るい側)のとなりの点。両端の点も含む
+    func neighborPoint(forward: Bool) -> CurvePoint? {
+        let x = curveSpot.x, others = curvePoints.enumerated().filter { $0.offset != curveIndex }.map(\.element)
+        return forward ? others.first { $0.x > x } : others.last { $0.x < x }
+    }
+
     /// 選んでいる所を動かす。点がなければ、そこに足す。両端は上下だけ、途中の点はとなりの点を越えない
     func moveCurve(to y: Double, x: Double? = nil) {
         var p = curvePoints
