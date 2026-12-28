@@ -166,10 +166,38 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
         if let params = group.params {
             valueLabel(params.left, .leading)
         } else {
-            valueLabel("元の明るさ", Self.level(model.curveSpot.x), .leading, changed: false, dimmed: false) {}
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            curveSlideButton
         }
+    }
+
+    /// カーブの左の値。押すと、左の円弧の働きを「明るさを選ぶ」と「点を横に動かす」で切り替える
+    private var curveSlideButton: some View {
+        let slides = model.slidesCurve, enabled = model.canSlideCurve && model.preview != nil
+        return Button { model.slidesCurve.toggle() } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    Text(slides ? "点の位置" : "元の明るさ")
+                    if enabled { Image(systemName: "arrow.left.and.right") }
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(slides ? .black : .white.opacity(enabled ? 0.95 : 0.7))
+                .padding(.horizontal, enabled ? 7 : 0)
+                // 右の「仕上がり」と高さがそろうように、地は文字の外へはみ出させる
+                .background {
+                    Capsule().fill(slides ? CurveColor.slide : .white.opacity(enabled ? 0.15 : 0)).padding(.vertical, -2)
+                }
+                Text(Self.level(model.curveSpot.x)).font(.system(size: 20, weight: .bold)).monospacedDigit()
+                    .foregroundStyle(slides ? CurveColor.slide : .white)
+            }
+            .fixedSize()
+            .contentShape(Rectangle().inset(by: -6))
+        }
+        .buttonStyle(.plain)
+        // disabled だと数字まで薄くなる
+        .allowsHitTesting(enabled)
+        .accessibilityHidden(!enabled)
+        .accessibilityLabel("左の円弧で点を横に動かす")
+        .accessibilityAddTraits(slides ? .isSelected : [])
     }
 
     @ViewBuilder private var rightLabel: some View {
@@ -190,7 +218,9 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
         if let params = group.params {
             dial(params.left, .left, radius)
         } else {
-            curveDial("元の明るさ", .left, radius, model.curveSpot.x) { model.selectCurve(at: $0) }
+            let slides = model.slidesCurve
+            curveDial(slides ? "点の位置" : "元の明るさ", .left, radius, model.curveSpot.x,
+                      color: slides ? CurveColor.slide : .white) { model.turnCurve(to: $0) }
         }
     }
 
@@ -202,14 +232,15 @@ struct ArcControls<Save: View, Library: View, Crop: View, Menus: View>: View {
         }
     }
 
-    /// カーブの円弧。左で直したい明るさを選び、右でそこを上げ下げする
+    /// カーブの円弧。左で直したい明るさを選ぶか点を横に動かし、右でそこを上げ下げする
     private func curveDial(_ title: String, _ corner: ArcDial.Corner, _ radius: CGFloat, _ value: Double,
-                           set: @escaping (Double) -> Void) -> some View {
+                           color: Color = .white, set: @escaping (Double) -> Void) -> some View {
         ArcDial(
             corner: corner, radius: radius, title: title, valueText: Self.level(value),
             value: Binding(get: { value * 255 }, set: { set($0 / 255) }),
             range: 0...255, tickInterval: 5, degreesPerTick: 5, snap: 1,
-            label: { i, v in i % 5 == 0 ? "\(Int(v))" : nil }
+            label: { i, v in i % 5 == 0 ? "\(Int(v))" : nil },
+            tickColor: { _ in color }
         )
         .disabled(model.preview == nil)
         .opacity(model.preview == nil ? 0.35 : 1)

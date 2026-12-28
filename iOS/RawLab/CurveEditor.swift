@@ -73,6 +73,11 @@ struct CurveButtons: View {
     }
 }
 
+enum CurveColor {
+    /// 左の円弧で点を横に動かしている間の色。ふだんの黄色と見分ける
+    static let slide = Color.cyan
+}
+
 /// よく使う形。Mac 版と同じ
 enum CurveShape: String, CaseIterable, Identifiable {
     case softS = "弱い S 字", strongS = "強い S 字", brighter = "明るく", darker = "暗く", deepBlack = "黒を締める"
@@ -146,6 +151,7 @@ private struct CurveGraph: View {
     private func draw(_ context: GraphicsContext, _ size: CGSize) {
         func at(_ x: Double, _ y: Double) -> CGPoint { position(CurvePoint(x: x, y: y), size) }
         let points = model.curvePoints, spot = model.curveSpot, selected = model.curveIndex
+        let accent = model.slidesCurve ? CurveColor.slide : .yellow
         // カーブをかける前のヒストグラム
         for values in model.curveHistogram?.channels ?? [] {
             var area = Path()
@@ -175,7 +181,7 @@ private struct CurveGraph: View {
         var cursor = Path()
         cursor.move(to: at(spot.x, 0))
         cursor.addLine(to: at(spot.x, 1))
-        context.stroke(cursor, with: .color(.yellow.opacity(0.5)), lineWidth: 1)
+        context.stroke(cursor, with: .color(accent.opacity(0.5)), lineWidth: 1)
 
         var line = Path()
         for i in 0...200 {
@@ -190,7 +196,7 @@ private struct CurveGraph: View {
         }
         for (i, p) in points.enumerated() where i != selected { context.fill(dot(p, 4.5), with: .color(.white)) }
         if selected != nil {
-            context.fill(dot(spot, 6.5), with: .color(.yellow))
+            context.fill(dot(spot, 6.5), with: .color(accent))
         } else {
             // まだ点のない所を選んでいるときは、輪で示す
             context.fill(dot(spot, 6), with: .color(.black.opacity(0.6)))
