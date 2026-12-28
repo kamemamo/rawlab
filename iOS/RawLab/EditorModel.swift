@@ -81,7 +81,31 @@ final class EditorModel {
         return CurvePoint(x: curveCursor, y: min(max(ToneCurve.evaluate(p, at: curveCursor), 0), 1))
     }
 
-    func selectCurve(at x: Double) { curveCursor = min(max(x, 0), 1) }
+    func selectCurve(at x: Double) {
+        curveCursor = min(max(x, 0), 1)
+        // 点のない所や両端へ移ったら「選ぶ」に戻す。円弧で通りかかった点を、続けて動かしてしまわないように
+        if !canSlideCurve { wantsCurveSlide = false }
+    }
+
+    /// 左の円弧で、選んでいる点を横に動かしたいか
+    private var wantsCurveSlide = false
+
+    /// 横に動かせる点(両端でない点)を選んでいるか
+    var canSlideCurve: Bool {
+        guard let i = curveIndex else { return false }
+        return i > 0 && i < curvePoints.count - 1
+    }
+
+    /// 左の円弧の働き。true なら選んでいる点を横に動かし、false なら明るさを選ぶ
+    var slidesCurve: Bool {
+        get { wantsCurveSlide && canSlideCurve }
+        set { wantsCurveSlide = newValue && canSlideCurve }
+    }
+
+    /// 左の円弧を回したとき
+    func turnCurve(to x: Double) {
+        if slidesCurve { moveCurve(to: curveSpot.y, x: x) } else { selectCurve(at: x) }
+    }
 
     /// 選んでいる所の、左(暗い側)か右(明るい側)のとなりの点。両端の点も含む
     func neighborPoint(forward: Bool) -> CurvePoint? {
@@ -125,6 +149,7 @@ final class EditorModel {
         let p = ToneCurve.normalized(points)
         let isStraight = p.count == 2 && abs(p[0].y) < 0.001 && abs(p[1].y - 1) < 0.001
         edit.settings.curve = isStraight ? [] : p
+        if !canSlideCurve { wantsCurveSlide = false }
     }
 
     // MARK: - グレーと比べる
