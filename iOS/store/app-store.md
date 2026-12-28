@@ -1,4 +1,4 @@
-# App Store に載せる内容（iPhone 版 1.3、ビルド 4）
+# App Store に載せる内容（iPhone 版 1.3.1、ビルド 5）
 
 App Store Connect の入力欄に、そのまま写せるようにまとめています。（ ）の中は文字数の上限です。
 
@@ -32,7 +32,7 @@ App Store Connect の入力欄に、そのまま写せるようにまとめて�
 
 ## このバージョンの最新情報（4000）
 
-・カーブの「点を消す」の両脇に、となりの点へ移るボタンを足しました。ダイヤルを細かく合わせなくても、直したい点をすぐに選べます
+・カーブの点を、左のダイヤルで横にも動かせるようにしました。点を選んで左上の「元の明るさ」を押すと「点の位置」に変わり、ダイヤルで細かく合わせられます
 
 ## 説明（4000）
 
@@ -98,10 +98,10 @@ RAW,現像,DNG,ProRAW,トーンカーブ,ヒストグラム,写真,編集,露出
 
 ## 審査へのメモ（App Review への情報、4000）
 
-「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。1.0 では録画（`review-recording.mp4`、撮り方は `recording-guide.md`）を添付した。1.1 と 1.2 は新しい録画なしで出して通った。1.3 も録画なしで出し、求められたら撮り直す。添付できるのは 1 つだけなので、見本の RAW はリンクで渡す。録画は手元の `iOS/store` にだけ置き、リポジトリには入れない。
+「不便なカメラ」の 1.0 は、ガイドライン 2.1（情報の不足）で一度却下された。そのとき求められた 7 項目の答えを、はじめから入れておく。1.0 では録画（`review-recording.mp4`、撮り方は `recording-guide.md`）を添付した。1.1 から 1.3 は新しい録画なしで出して通った。1.3.1 も録画なしで出し、求められたら撮り直す。添付できるのは 1 つだけなので、見本の RAW はリンクで渡す。録画は手元の `iOS/store` にだけ置き、リポジトリには入れない。
 
 ```
-This is information about RawLab, version 1.3 (build 4).
+This is information about RawLab, version 1.3.1 (build 5).
 
 1. SCREEN RECORDING
 A screen recording on a physical iPhone was provided with version 1.0. The screens and steps are the same, except for the histogram added in version 1.1 (top left of the photo; the button at the top right turns it on or off) and the tone curve added in version 1.2 (see section 3). We can send a new recording if you need one. The app has no accounts, no user-generated content sharing, and no paid content.
@@ -115,7 +115,7 @@ https://github.com/kamemamo/rawlab/releases/download/sample-dng/RawLab-sample.dn
 Please open this link in Safari on the iPhone and download it, so that it is saved in the Files app. A ProRAW photo taken with an iPhone Pro also works.
 - Tap + at the top right, then 「ファイル」から選ぶ (choose from Files) or 写真アプリから選ぶ (choose from Photos), and select the RAW photo. The editor opens.
 - Choose 明るさ (Light), 色 (Color), 階調 (Tone) or 彩度 (Saturation), then drag the two arc-shaped dials at the bottom left and right corners. Light: contrast / exposure. Color: tint / temperature. Tone: shadows / highlights. Saturation: vibrance / saturation.
-- Choose カーブ (Curve). A small graph appears on the photo. The left dial picks the original brightness to edit, and the right dial raises or lowers it. You can also drag on the graph. よく使う形 offers preset shapes, and 点を消す removes the selected point. New in version 1.3: the < and > buttons on both sides of 点を消す select the previous or next point on the curve.
+- Choose カーブ (Curve). A small graph appears on the photo. The left dial picks the original brightness to edit, and the right dial raises or lowers it. You can also drag on the graph. よく使う形 offers preset shapes, and 点を消す removes the selected point. The < and > buttons on both sides of 点を消す select the previous or next point on the curve. New in version 1.3.1: when a point between the two ends is selected, tap 元の明るさ above the left dial. It changes to 点の位置 (light blue), and the left dial then moves that point left or right. Tap it again to go back.
 - Tap a value label to reset that value.
 - With 色 (Color) selected, tap a white or gray object in the photo. The panel compares its color with a neutral gray. 合わせる (Match) sets temperature and tint. The panel can be dragged to the left or right side.
 - Press and hold 押して比較 to see the photo before adjustments.
