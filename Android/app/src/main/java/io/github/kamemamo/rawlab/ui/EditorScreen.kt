@@ -43,6 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -189,8 +193,10 @@ private fun BoxScope.Corners(editor: Editor, group: ParamGroup, radius: Dp, read
     val left = Modifier.align(Alignment.BottomStart)
     val right = Modifier.align(Alignment.BottomEnd)
     if (group.left == null || group.right == null) {
-        // 左で直したい明るさを選び、右でそこを上げ下げする
-        CurveDial(Corner.LEFT, radius, "元の明るさ", editor.curveSpot.x, ready, left, editor::selectCurve)
+        // 左で直したい明るさを選ぶか点を横に動かし、右でそこを上げ下げする
+        val slides = editor.slidesCurve
+        CurveDial(Corner.LEFT, radius, if (slides) "点の位置" else "元の明るさ", editor.curveSpot.x, ready, left,
+            if (slides) SLIDE_COLOR else Color.White, editor::turnCurve)
         CurveDial(Corner.RIGHT, radius, "仕上がり", editor.curveSpot.y, ready, right) { editor.moveCurve(it) }
     } else {
         Dial(editor, group.left, Corner.LEFT, radius, ready, left)
@@ -225,16 +231,46 @@ private fun level(v: Double) = "${(v * 255).roundToInt()}"
 
 @Composable
 private fun CurveDial(
-    corner: Corner, radius: Dp, title: String, value: Double, enabled: Boolean, modifier: Modifier, onChange: (Double) -> Unit,
+    corner: Corner, radius: Dp, title: String, value: Double, enabled: Boolean, modifier: Modifier,
+    color: Color = Color.White, onChange: (Double) -> Unit,
 ) = ArcDial(
     corner, radius, title, level(value), value * 255, { onChange(it / 255) }, LEVELS, tickInterval = 5.0, degreesPerTick = 5.0,
     modifier, enabled, snap = 1.0, tickLabel = { i, v -> if (i % 5 == 0) "${v.roundToInt()}" else null },
+    tickColor = { color },
 )
 
 @Composable
 private fun LeftLabel(group: ParamGroup, editor: Editor, alignment: Alignment.Horizontal, modifier: Modifier = Modifier) {
     if (group.left != null) ValueLabel(group.left, editor, alignment, modifier)
-    else ValueLabel("元の明るさ", level(editor.curveSpot.x), false, alignment, modifier) {}
+    else CurveSlideButton(editor, modifier)
+}
+
+/** カーブの左の値。押すと、左の円弧の働きを「明るさを選ぶ」と「点を横に動かす」で切り替える */
+@Composable
+private fun CurveSlideButton(editor: Editor, modifier: Modifier) {
+    val slides = editor.slidesCurve
+    val enabled = editor.canSlideCurve && editor.preview != null
+    val ground = if (slides) SLIDE_COLOR else Color.White.copy(alpha = if (enabled) 0.15f else 0f)
+    val ink = if (slides) Color.Black else Color.White.copy(alpha = if (enabled) 0.95f else 0.7f)
+    Column(
+        modifier.clickable(enabled, onClickLabel = if (slides) "明るさを選ぶ" else "点を横に動かす", role = Role.Button,
+            onClick = editor::toggleCurveSlide),
+    ) {
+        Row(
+            // 右の「仕上がり」と高さがそろうように、地は文字の外へはみ出させる
+            Modifier.drawBehind {
+                val out = 2.dp.toPx()
+                drawRoundRect(ground, Offset(0f, -out), Size(size.width, size.height + out * 2), CornerRadius(size.height))
+            }.padding(horizontal = if (enabled) 7.dp else 0.dp),
+            Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+        ) {
+            Text(if (slides) "点の位置" else "元の明るさ", color = ink, fontSize = 12.sp, lineHeight = 15.sp,
+                fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            if (enabled) Icon(R.drawable.ic_slide, 13.dp, ink)
+        }
+        Text(level(editor.curveSpot.x), color = if (slides) SLIDE_COLOR else Color.White, fontSize = 19.sp, lineHeight = 22.sp,
+            fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    }
 }
 
 @Composable

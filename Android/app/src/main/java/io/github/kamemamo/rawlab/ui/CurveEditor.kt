@@ -59,6 +59,9 @@ private val SHAPES = listOf(
     "黒を締める" to listOf(CurvePoint(0.08, 0.02)),
 )
 
+/** 左の円弧で点を横に動かしている間の色。ふだんの黄色と見分ける */
+val SLIDE_COLOR = Color(0xFF3CD3FE)
+
 /** 指でつかめる広さと、端の点が枠で切れないように内側に空ける幅 */
 private val REACH = 24.dp
 private val INSET = 8.dp
@@ -144,12 +147,13 @@ private fun CurveGraph(editor: Editor) {
                 }
             }
         },
-    ) { drawCurve(editor.curvePoints, editor.curveHistogram, editor.curveIndex, editor.curveSpot) }
+    ) { drawCurve(editor.curvePoints, editor.curveHistogram, editor.curveIndex, editor.curveSpot,
+        if (editor.slidesCurve) SLIDE_COLOR else Color.Yellow) }
 }
 
 private fun Rect.at(x: Double, y: Double) = Offset(left + width * x.toFloat(), bottom - height * y.toFloat())
 
-private fun DrawScope.drawCurve(points: List<CurvePoint>, histogram: Histogram?, selected: Int?, spot: CurvePoint) {
+private fun DrawScope.drawCurve(points: List<CurvePoint>, histogram: Histogram?, selected: Int?, spot: CurvePoint, accent: Color) {
     val area = Rect(Offset.Zero, size).deflate(INSET.toPx())
     // カーブをかける前のヒストグラム
     if (histogram != null) for (values in listOf(histogram.red, histogram.green, histogram.blue)) {
@@ -167,7 +171,7 @@ private fun DrawScope.drawCurve(points: List<CurvePoint>, histogram: Histogram?,
     }
     drawLine(Color.White.copy(alpha = 0.25f), area.at(0.0, 0.0), area.at(1.0, 1.0), 1.dp.toPx())
     // 選んでいる明るさ
-    drawLine(Color.Yellow.copy(alpha = 0.5f), area.at(spot.x, 0.0), area.at(spot.x, 1.0), 1.dp.toPx())
+    drawLine(accent.copy(alpha = 0.5f), area.at(spot.x, 0.0), area.at(spot.x, 1.0), 1.dp.toPx())
     val line = Path()
     for (i in 0..200) {
         val x = i / 200.0
@@ -178,7 +182,7 @@ private fun DrawScope.drawCurve(points: List<CurvePoint>, histogram: Histogram?,
     points.forEachIndexed { i, p -> if (i != selected) drawCircle(Color.White, 4.5.dp.toPx(), area.at(p.x, p.y)) }
     val center = area.at(spot.x, spot.y)
     if (selected != null) {
-        drawCircle(Color.Yellow, 6.5.dp.toPx(), center)
+        drawCircle(accent, 6.5.dp.toPx(), center)
     } else {
         // まだ点のない所を選んでいるときは、輪で示す
         drawCircle(Color.Black.copy(alpha = 0.6f), 6.dp.toPx(), center)

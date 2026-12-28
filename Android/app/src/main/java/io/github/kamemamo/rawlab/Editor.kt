@@ -138,7 +138,25 @@ class Editor(
 
     fun selectCurve(x: Double) {
         curveCursor = x.coerceIn(0.0, 1.0)
+        // 点のない所や両端へ移ったら「選ぶ」に戻す。円弧で通りかかった点を、続けて動かしてしまわないように
+        if (!canSlideCurve) wantsCurveSlide = false
     }
+
+    /** 左の円弧で、選んでいる点を横に動かしたいか */
+    private var wantsCurveSlide by mutableStateOf(false)
+
+    /** 横に動かせる点(両端でない点)を選んでいるか */
+    val canSlideCurve by derivedStateOf { curveIndex?.let { it in 1..<curvePoints.size - 1 } ?: false }
+
+    /** 左の円弧の働き。true なら選んでいる点を横に動かし、false なら明るさを選ぶ */
+    val slidesCurve by derivedStateOf { wantsCurveSlide && canSlideCurve }
+
+    fun toggleCurveSlide() {
+        wantsCurveSlide = !slidesCurve && canSlideCurve
+    }
+
+    /** 左の円弧を回したとき */
+    fun turnCurve(x: Double) = if (slidesCurve) moveCurve(curveSpot.y, x) else selectCurve(x)
 
     /** 選んでいる所の、左(暗い側)か右(明るい側)のとなりの点。両端の点も含む */
     fun neighborPoint(forward: Boolean): CurvePoint? {
@@ -170,7 +188,10 @@ class Editor(
         setCurve(p)
     }
 
-    fun setCurve(points: List<CurvePoint>) = setAdjustments(edit.adjustments.copy(curve = ToneCurve.simplified(points)))
+    fun setCurve(points: List<CurvePoint>) {
+        setAdjustments(edit.adjustments.copy(curve = ToneCurve.simplified(points)))
+        if (!canSlideCurve) wantsCurveSlide = false
+    }
 
     // --- グレーと比べる ---
 
