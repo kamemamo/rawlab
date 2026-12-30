@@ -103,7 +103,7 @@ VERSION=0.1.0 ./scripts/make-dist.sh
 | Path | Role |
 |---|---|
 | `Sources/DecoderKit/RawDecoder.swift` | Common decoder contract (returns a linear, demosaiced CIImage) |
-| `Sources/DecoderKit/CoreImageDecoder.swift` | macOS's built-in CIRAWFilter, offered twice: the default version (Core Image) and RAW 9, which uses machine learning to reduce noise (Core Image RAW 9) |
+| `Sources/DecoderKit/CoreImageDecoder.swift` | macOS's built-in CIRAWFilter, offered twice: the default version (Core Image) and RAW 9, which offers machine-learning noise reduction (Core Image RAW 9) |
 | `Sources/DecoderKit/LibRawDecoder.swift` | LibRaw C API |
 | `Sources/DecoderKit/RawlerDecoder.swift` + `rawler-ffi/` | Rust's rawler (via a C ABI, fixed PPG demosaic) |
 | `Sources/DecoderKit/RawLabEngineDecoder.swift` | RawLab's own engine. LibRaw only reads the mosaic data, black/white levels, WB and color matrix; black-level subtraction → WB → demosaic (Malvar-He-Cutler / bilinear / superpixel at half size) → color conversion are done in-house. Bayer only (no X-Trans) |

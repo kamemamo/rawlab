@@ -50,7 +50,15 @@ public struct LibRawDecoder: RawDecoder {
         }
         defer { libraw_dcraw_clear_mem(processed) }
 
-        let image = try makeCIImage(processed)
+        var image = try makeCIImage(processed)
+        let gain = Self.highlightGain(raw)
+        if gain > 1.001 {
+            image = image.applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": CIVector(x: gain, y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0, y: gain, z: 0, w: 0),
+                "inputBVector": CIVector(x: 0, y: 0, z: gain, w: 0),
+            ])
+        }
         return DecodedImage(
             image: image,
             metadata: readMetadata(raw),
@@ -67,6 +75,15 @@ public struct LibRawDecoder: RawDecoder {
     }
 
     // MARK: - private
+
+    /// ブレンド復元で暗くなった分を戻す倍率。
+    /// LibRaw は復元のとき、飽和した色が 1 に収まるよう、WB の倍率を最大の色で割って全体を縮める。
+    /// 切り捨てでは最小の色で割るので、処理後の倍率の最小値の逆数が、その差になる(切り捨てなら 1)
+    private static func highlightGain(_ raw: UnsafeMutablePointer<libraw_data_t>) -> CGFloat {
+        let m = raw.pointee.color.pre_mul
+        let smallest = [m.0, m.1, m.2].filter { $0 > 0 }.min() ?? 1
+        return CGFloat(1 / smallest)
+    }
 
     private func open(_ url: URL) throws -> UnsafeMutablePointer<libraw_data_t> {
         guard let raw = libraw_init(0) else { throw DecoderError.failed("libraw_init 失敗") }

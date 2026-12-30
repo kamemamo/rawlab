@@ -95,28 +95,34 @@ struct InspectorView: View {
         Section("デコード設定") {
             LabeledContent("デコーダー", value: model.displayName(for: model.decoderID))
                 .help("下の「デコーダー」タブで見比べて切り替えられます")
-            Picker("デモザイク", selection: $model.decodeOptions.demosaic) {
-                ForEach(DemosaicMethod.allCases, id: \.self) { Text($0.rawValue.uppercased()).tag($0) }
+            limited(to: ["libraw", "rawlab", "native"]) {
+                Picker("デモザイク", selection: $model.decodeOptions.demosaic) {
+                    ForEach(DemosaicMethod.allCases, id: \.self) { Text($0.rawValue.uppercased()).tag($0) }
+                }
             }
             .help("LibRaw・RawLab エンジン・RawLab ネイティブで有効(RawLab の 2 つは LINEAR = バイリニア、それ以外 = Malvar-He-Cutler)")
-            .disabled(!["libraw", "rawlab", "native"].contains(model.decoderID))
-            ValueSlider("デコーダー NR", value: $model.decodeOptions.noiseReduction, in: 0...1)
-                .help("Core Image / LibRaw のみ有効")
+            limited(to: ["libraw", "coreimage", "coreimage9"]) {
+                ValueSlider("デコーダー NR", value: $model.decodeOptions.noiseReduction, in: 0...1)
+            }
+            .help("デコーダーに組み込みのノイズ低減(LibRaw・Core Image・Core Image RAW 9)。RawLab エンジン・RawLab ネイティブでは、下の「暗部のノイズ低減」を使う")
             Toggle("撮影時の WB を使う", isOn: $model.decodeOptions.applyAsShotWB)
-            Picker("白飛び", selection: $model.decodeOptions.highlight) {
-                ForEach(HighlightMode.allCases, id: \.self) { Text($0.title).tag($0) }
+            limited(to: ["libraw", "rawlab", "native"]) {
+                Picker("白飛び", selection: $model.decodeOptions.highlight) {
+                    ForEach(HighlightMode.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
             }
             .help("色を補って復元: 飽和していない色と周りの色合いから飽和した色を推定し、白より明るい階調も残す。下の「ハイライト圧縮」と組み合わせると、露出を下げずに雲などの階調が見える(RawLab エンジン・RawLab ネイティブ・LibRaw)")
-            .disabled(!["rawlab", "native", "libraw"].contains(model.decoderID))
-            if model.decodeOptions.highlight == .reconstruct, ["rawlab", "native"].contains(model.decoderID) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        Text("復元の強さ")
-                        Spacer()
-                        Text("\(Int((model.decodeOptions.highlightStrength * 100).rounded()))%").monospacedDigit()
+            if model.decodeOptions.highlight == .reconstruct, ["libraw", "rawlab", "native"].contains(model.decoderID) {
+                limited(to: ["rawlab", "native"]) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack {
+                            Text("復元の強さ")
+                            Spacer()
+                            Text("\(Int((model.decodeOptions.highlightStrength * 100).rounded()))%").monospacedDigit()
+                        }
+                        Slider(value: $model.decodeOptions.highlightStrength, in: 0...1, step: 0.05)
+                            .controlSize(.small)
                     }
-                    Slider(value: $model.decodeOptions.highlightStrength, in: 0...1, step: 0.05)
-                        .controlSize(.small)
                 }
                 .help("0% = 切り捨てと同じ、100% = 推定した色と明るさをそのまま使う。下の「センサーの飽和」で、補っている範囲を確かめられる")
             }
@@ -125,12 +131,32 @@ struct InspectorView: View {
         }
     }
 
+    /// 決まったデコーダーだけで効く調整。ほかのデコーダーを選んでいる間は動かせなくして、理由を下に出す
+    private func limited<Content: View>(to ids: [String], @ViewBuilder _ content: () -> Content) -> some View {
+        let usable = ids.contains(model.decoderID)
+        let names = ["libraw": "LibRaw", "coreimage": "Core Image", "coreimage9": "RAW 9",
+                     "rawlab": "RawLab エンジン", "native": "ネイティブ"]
+        return VStack(alignment: .leading, spacing: 2) {
+            content().disabled(!usable)
+            if !usable {
+                note("使えるのは \(ids.compactMap { names[$0] }.joined(separator: "・"))")
+            }
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        Label(text, systemImage: "exclamationmark.circle")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     /// 暗部: 黒より暗い値を残す・遮光画素で黒を測る・測ったノイズに合わせたノイズ低減
     @ViewBuilder
     private var darkRows: some View {
-        let ours = ["rawlab", "native"].contains(model.decoderID)
-        Toggle("黒より暗い値を残す", isOn: $model.decodeOptions.keepBelowBlack)
-            .disabled(!ours)
+        limited(to: ["rawlab", "native"]) {
+            Toggle("黒より暗い値を残す", isOn: $model.decodeOptions.keepBelowBlack)
+        }
             .help("黒レベルを引いたあとのマイナスの値(暗部のノイズの下半分)を切らずに残す。最暗部の浮きと色かぶりが減り、縮小やノイズ低減で暗部の階調が正しく平均される。夜景や高感度の、黒に近い部分が多い写真で効く(RawLab エンジン・RawLab ネイティブ)")
         VStack(alignment: .leading, spacing: 2) {
             let available = model.decoderID == "native" && model.darkInfo?.measuredBlack != nil
@@ -143,15 +169,16 @@ struct InspectorView: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             } else {
-                Text("RawLab ネイティブで、遮光画素を残している DNG(リコー・ペンタックスなど)だけ")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                note(model.decoderID == "native"
+                    ? "使えるのは、遮光画素を残している DNG(リコー・ペンタックスなど)"
+                    : "使えるのは RawLab ネイティブ")
             }
         }
         .help("センサーの縁にある光の当たらない画素から、この 1 枚の本当の黒と、行ごとの黒の揺れ(横縞)を測って引く")
         VStack(alignment: .leading, spacing: 2) {
-            ValueSlider("暗部のノイズ低減", value: $model.decodeOptions.shadowNoiseReduction, in: 0...1, format: "%.2f")
-                .disabled(!ours)
+            limited(to: ["rawlab", "native"]) {
+                ValueSlider("暗部のノイズ低減", value: $model.decodeOptions.shadowNoiseReduction, in: 0...1, format: "%.2f")
+            }
             if let s = model.darkInfo?.noiseAtBlack {
                 Text(String(format: "測ったノイズ(黒のあたり): %.3f%%", s * 100))
                     .font(.caption.monospacedDigit())
@@ -172,9 +199,9 @@ struct InspectorView: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             } else {
-                Text("RawLab エンジン・RawLab ネイティブで表示できます")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                note(["rawlab", "native"].contains(model.decoderID)
+                    ? "この写真では表示できません"
+                    : "使えるのは RawLab エンジン・ネイティブ")
             }
         }
         .help("センサーがそれ以上の明るさを記録できなかった所を、飽和した色で重ねる(赤・緑・青、2 色なら黄・シアン・マゼンタ、3 色とも飽和なら白)。1 色だけの所は「色を補って復元」で戻せる。白い所は元の色がわからない")

@@ -69,7 +69,9 @@ public struct CoreImageDecoder: RawDecoder {
         filter.sharpnessAmount = 0
         filter.contrastAmount = 0
         filter.detailAmount = 0
-        filter.luminanceNoiseReductionAmount = Float(options.noiseReduction)
+        // RAW 9 は 0 を渡すと「なし」ではなく最大に近い強さでかかるので、ごく小さい値を「なし」として渡す
+        let noNR: Float = engine == .raw9 ? 0.001 : 0
+        filter.luminanceNoiseReductionAmount = max(Float(options.noiseReduction), noNR)
         filter.colorNoiseReductionAmount = Float(options.noiseReduction)
         if options.halfSize {
             filter.scaleFactor = 0.5

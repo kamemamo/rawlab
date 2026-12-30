@@ -103,7 +103,7 @@ VERSION=0.1.0 ./scripts/make-dist.sh
 | 場所 | 役割 |
 |---|---|
 | `Sources/DecoderKit/RawDecoder.swift` | デコーダー共通の契約(リニア・デモザイク済み CIImage を返す) |
-| `Sources/DecoderKit/CoreImageDecoder.swift` | macOS 標準 CIRAWFilter。既定の版(Core Image)と、機械学習でノイズを抑える RAW 9(Core Image RAW 9)の 2 つ |
+| `Sources/DecoderKit/CoreImageDecoder.swift` | macOS 標準 CIRAWFilter。既定の版(Core Image)と、機械学習のノイズ除去を使える RAW 9(Core Image RAW 9)の 2 つ |
 | `Sources/DecoderKit/LibRawDecoder.swift` | LibRaw C API |
 | `Sources/DecoderKit/RawlerDecoder.swift` + `rawler-ffi/` | Rust の rawler(C ABI 経由、PPG デモザイク固定) |
 | `Sources/DecoderKit/RawLabEngineDecoder.swift` | 独自エンジン。LibRaw はモザイクのデータと黒・白レベル・WB・色行列を読むだけで、黒レベル補正 → WB → デモザイク(Malvar-He-Cutler / バイリニア / 半分サイズはスーパーピクセル)→ 色変換は自前。ベイヤー配列のみ(X-Trans は未対応) |
