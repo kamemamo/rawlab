@@ -7,6 +7,7 @@ public enum DecoderRegistry {
     #if os(macOS)
     public static let all: [any RawDecoder] = [
         CoreImageDecoder(),
+        CoreImageDecoder(engine: .raw9),
         LibRawDecoder(),
         RawlerDecoder(),
         RawLabEngineDecoder(),

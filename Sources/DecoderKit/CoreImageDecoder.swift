@@ -5,15 +5,63 @@ import ImageIO
 /// macOS 標準の RAW デコーダー (CIRAWFilter)。
 /// トーンカーブ・シャープ・ローカルトーンマップを切って、リニアに近い出力にする。
 public struct CoreImageDecoder: RawDecoder {
-    public let id = "coreimage"
-    public let displayName = "Core Image"
+    /// Apple の RAW 現像の版
+    public enum Engine: Sendable {
+        /// macOS の既定。版は機種で変わる(macOS 27 では D5 が RAW 8、D800 が RAW 7)
+        case standard
+        /// RAW 9(機械学習のデモザイク・ノイズ除去)。既定では使われないので、版を指定して使う
+        case raw9
+    }
 
-    public init() {}
+    public let engine: Engine
+    public var id: String { engine == .raw9 ? "coreimage9" : "coreimage" }
+    public var displayName: String { engine == .raw9 ? "Core Image RAW 9" : "Core Image" }
+
+    public init(engine: Engine = .standard) {
+        self.engine = engine
+    }
+
+    /// RAW 9 の版の名前。DNG は "9.dng"、それ以外は "9"。この写真で選べないときは nil
+    private static func raw9Version(_ filter: CIRAWFilter) -> CIRAWDecoderVersion? {
+        filter.supportedDecoderVersions.last { ["9", "9.dng"].contains($0.rawValue) }
+    }
+
+    public func unsupportedReason(_ url: URL) -> String? {
+        guard engine == .raw9 else { return nil }
+        guard let filter = CIRAWFilter(imageURL: url), Self.raw9Version(filter) != nil else {
+            return "RAW 9 に非対応"
+        }
+        return nil
+    }
+
+    /// RAW 9 のモデルが Mac になければ、macOS に取り寄せてもらう。あればすぐ終わる
+    private static func prepareResources(_ filter: CIRAWFilter) throws {
+        #if os(macOS)
+        final class Outcome: @unchecked Sendable { var error: (any Error)? }
+        let outcome = Outcome()
+        let done = DispatchSemaphore(value: 0)
+        _ = filter.downloadResources(timeout: 60) { error in
+            outcome.error = error
+            done.signal()
+        }
+        done.wait()
+        if let error = outcome.error {
+            throw DecoderError.failed("RAW 9 の準備ができませんでした: \(error.localizedDescription)")
+        }
+        #endif
+    }
 
     public func decode(_ url: URL, options: DecodeOptions) throws -> DecodedImage {
         let start = Date()
         guard let filter = CIRAWFilter(imageURL: url) else {
             throw DecoderError.unsupported(url)
+        }
+        if engine == .raw9 {
+            guard let version = Self.raw9Version(filter) else {
+                throw DecoderError.failed("\(displayName): RAW 9 に非対応")
+            }
+            filter.decoderVersion = version
+            try Self.prepareResources(filter)
         }
         filter.boostAmount = 0          // Apple のトーンカーブを適用しない
         filter.boostShadowAmount = 0
